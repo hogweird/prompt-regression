@@ -1,0 +1,22 @@
+{
+  "name": "prompt-regression",
+  "version": "0.0.1",
+  "description": "Test prompts like code.",
+  "type": "module",
+  "bin": {
+    "prompt-regression": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "author": "hogweird",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.12.2",
+    "typescript": "^6.0.3"
+  }
+}
