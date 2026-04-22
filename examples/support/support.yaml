@@ -1,0 +1,45 @@
+name: support-replies
+description: First-line support replies for a small hardware shop.
+
+provider:
+  id: mock
+  # canned "model" replies so the example runs offline
+  responses:
+    - match: refund
+      reply: |
+        Sorry about that! I've started a refund for order 1182. You should
+        see it on your card within 5 business days.
+    - match: /where.*(order|parcel|package)/i
+      reply: |
+        Your order shipped yesterday with tracking number LH-20931. It is
+        usually delivered within 2-3 days.
+    - match: password
+      reply: You can reset your password from the login page via "Forgot password".
+
+system: |
+  You are a support agent for {{company}}. Be brief and polite.
+prompt: |
+  Customer: {{message}}
+
+vars:
+  company: Lumen Hardware
+
+cases:
+  - name: refund request
+    vars:
+      message: I want a refund for order 1182, the lamp arrived broken.
+    assert:
+      - contains: refund
+      - contains: "1182"
+
+  - name: where is my order
+    vars:
+      message: Where is my order? It's been a week.
+    assert:
+      - contains: tracking
+
+  - name: password reset
+    vars:
+      message: I forgot my password
+    assert:
+      - equals: You can reset your password from the login page via "Forgot password".
