@@ -1,0 +1,62 @@
+import { looksLikeRegex, parseRegex } from "../regex.js";
+import type { Message } from "../suite/types.js";
+import type { CompletionRequest, CompletionResponse, Provider } from "./types.js";
+
+export interface MockRule {
+  /** substring (case-insensitive) or /regex/ matched against the last user message */
+  match: string;
+  reply: string;
+  /** only apply the rule for this model */
+  model?: string;
+}
+
+export interface MockOptions {
+  responses?: MockRule[];
+  /** "echo" returns the last user message; anything else is returned verbatim */
+  fallback?: string;
+}
+
+function lastUser(messages: Message[]): string {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]!.role === "user") return messages[i]!.content;
+  }
+  return "";
+}
+
+function matches(pattern: string, text: string): boolean {
+  if (looksLikeRegex(pattern)) return parseRegex(pattern).test(text);
+  return text.toLowerCase().includes(pattern.toLowerCase());
+}
+
+function countTokens(text: string): number {
+  // close enough for a fake
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Deterministic stand-in for a model. Same request in, same text out, no
+ * network. Used by the tests and the examples.
+ */
+export class MockProvider implements Provider {
+  readonly id = "mock";
+
+  constructor(private readonly options: MockOptions = {}) {}
+
+  async complete(req: CompletionRequest): Promise<CompletionResponse> {
+    const input = lastUser(req.messages);
+    let text: string | undefined;
+    for (const rule of this.options.responses ?? []) {
+      if (rule.model && rule.model !== req.model) continue;
+      if (matches(rule.match, input)) {
+        text = rule.reply;
+        break;
+      }
+    }
+    if (text === undefined) {
+      const fallback = this.options.fallback ?? "echo";
+      text = fallback === "echo" ? input : fallback;
+    }
+    const promptTokens = req.messages.reduce((n, m) => n + countTokens(m.content), 0);
+    return { text, usage: { promptTokens, completionTokens: countTokens(text) } };
+  }
+}
