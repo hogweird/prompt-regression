@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import type { CaseSpec, Suite, Vars } from "./types.js";
+import type { CaseSpec, ProviderSpec, Suite, Vars } from "./types.js";
 
 export class SuiteError extends Error {
   constructor(
@@ -14,6 +14,16 @@ export class SuiteError extends Error {
 
 function isMap(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function providerSpec(file: string, raw: unknown): ProviderSpec {
+  if (raw === undefined) return { id: "mock", options: {} };
+  if (typeof raw === "string") return { id: raw, options: {} };
+  if (isMap(raw) && typeof raw.id === "string") {
+    const { id, ...options } = raw;
+    return { id, options };
+  }
+  throw new SuiteError(file, "`provider` must be a name or a mapping with an `id`");
 }
 
 export async function loadSuite(file: string): Promise<Suite> {
@@ -37,7 +47,7 @@ export async function loadSuite(file: string): Promise<Suite> {
     name: typeof doc.name === "string" ? doc.name : path.basename(file, path.extname(file)),
     file,
     description: typeof doc.description === "string" ? doc.description : undefined,
-    provider: typeof doc.provider === "string" ? doc.provider : "mock",
+    provider: providerSpec(file, doc.provider),
     model: typeof doc.model === "string" ? doc.model : "echo",
     system: typeof doc.system === "string" ? doc.system : undefined,
     prompt: doc.prompt,

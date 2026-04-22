@@ -13,11 +13,16 @@ export interface CaseSpec {
   assert: unknown[];
 }
 
+export interface ProviderSpec {
+  id: string;
+  options: Record<string, unknown>;
+}
+
 export interface Suite {
   name: string;
   file: string;
   description?: string;
-  provider: string;
+  provider: ProviderSpec;
   model: string;
   system?: string;
   prompt: string;

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { loadSuite, SuiteError } from "./suite/load.js";
-import { render, TemplateError } from "./suite/template.js";
+import { runSuite } from "./runner.js";
+import { TemplateError } from "./suite/template.js";
 
 const USAGE = `usage: prompt-regression run <suite.yaml...>`;
 
@@ -9,17 +10,16 @@ async function run(files: string[]): Promise<number> {
     console.error(USAGE);
     return 2;
   }
+  let failed = 0;
   for (const file of files) {
     const suite = await loadSuite(file);
-    console.log(`${suite.name}: ${suite.cases.length} case(s)`);
-    for (const c of suite.cases) {
-      const vars = { ...suite.vars, ...c.vars };
-      console.log(`--- ${c.name}`);
-      if (suite.system) console.log(render(suite.system, vars));
-      console.log(render(suite.prompt, vars));
+    for (const r of await runSuite(suite)) {
+      console.log(`${r.passed ? "PASS" : "FAIL"} ${r.suite} / ${r.case}`);
+      for (const f of r.failures) console.log(`     ${f}`);
+      if (!r.passed) failed++;
     }
   }
-  return 0;
+  return failed > 0 ? 1 : 0;
 }
 
 async function main(argv: string[]): Promise<number> {
