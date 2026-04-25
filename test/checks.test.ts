@@ -8,9 +8,21 @@ describe("parseCheck", () => {
     expect(parseCheck({ contains: "x", ignoreCase: true })).toEqual({
       type: "contains",
       value: "x",
+      negate: false,
       options: { ignoreCase: true },
     });
-    expect(parseCheck({ type: "regex", value: "a+" })).toEqual({ type: "regex", value: "a+", options: {} });
+    expect(parseCheck({ type: "regex", value: "a+" })).toEqual({
+      type: "regex",
+      value: "a+",
+      negate: false,
+      options: {},
+    });
+  });
+
+  it("understands not- and not: true", () => {
+    expect(parseCheck({ "not-contains": "x" })).toMatchObject({ type: "contains", negate: true });
+    expect(parseCheck({ type: "regex", value: "x", not: true })).toMatchObject({ type: "regex", negate: true });
+    expect(parseCheck({ type: "not-regex", value: "x", not: true })).toMatchObject({ negate: false });
   });
 
   it("rejects junk", () => {
@@ -31,6 +43,20 @@ describe("runCheck", () => {
     const r = check({ contains: "refund" }, "no luck");
     expect(r.pass).toBe(false);
     expect(r.message).toBe('missing "refund"');
+  });
+
+  it("contains with a list needs all of them", () => {
+    expect(check({ contains: ["a", "b"] }, "a b").pass).toBe(true);
+    const r = check({ contains: ["a", "b", "c"] }, "a");
+    expect(r.pass).toBe(false);
+    expect(r.message).toBe('missing "b", "c"');
+  });
+
+  it("negation", () => {
+    expect(check({ "not-contains": "as an AI" }, "Sure, here you go").pass).toBe(true);
+    const r = check({ "not-contains": "as an AI" }, "Well, as an AI...");
+    expect(r.pass).toBe(false);
+    expect(r.type).toBe("not-contains");
   });
 
   it("regex with and without slashes", () => {

@@ -3,6 +3,8 @@ import { parseRegex } from "./regex.js";
 export interface CheckSpec {
   type: string;
   value: unknown;
+  /** `not-contains`, `not-regex`, ... or `not: true` in long form */
+  negate: boolean;
   options: Record<string, unknown>;
 }
 
@@ -19,15 +21,23 @@ export function parseCheck(raw: unknown): CheckSpec {
     throw new Error("assertion must be a mapping, e.g. `- contains: foo`");
   }
   const o = raw as Record<string, unknown>;
+  let spec: CheckSpec;
   if (typeof o.type === "string") {
-    const { type, value, ...options } = o;
-    return { type, value, options };
+    const { type, value, not, ...options } = o;
+    spec = { type, value, negate: not === true, options };
+  } else {
+    // shorthand: `- contains: foo` (+ options next to it)
+    const key = Object.keys(o).find((k) => TYPES.includes(k.replace(/^not-/, "")));
+    if (!key) throw new Error(`unknown assertion: ${JSON.stringify(o)}`);
+    const { [key]: value, ...options } = o;
+    spec = { type: key, value, negate: false, options };
   }
-  // shorthand: `- contains: foo` (+ options next to it)
-  const type = Object.keys(o).find((k) => TYPES.includes(k));
-  if (!type) throw new Error(`unknown assertion: ${JSON.stringify(o)}`);
-  const { [type]: value, ...options } = o;
-  return { type, value, options };
+  if (spec.type.startsWith("not-")) {
+    spec.type = spec.type.slice(4);
+    spec.negate = !spec.negate;
+  }
+  if (!TYPES.includes(spec.type)) throw new Error(`unknown assertion type: ${spec.type}`);
+  return spec;
 }
 
 function quote(s: string, max = 80): string {
@@ -47,6 +57,16 @@ function compiled(source: string): RegExp {
 }
 
 export function runCheck(spec: CheckSpec, output: string): CheckResult {
+  const result = evaluate(spec, output);
+  if (!spec.negate) return result;
+  return {
+    type: `not-${spec.type}`,
+    pass: !result.pass,
+    message: result.pass ? `should not have: ${result.message}` : result.message,
+  };
+}
+
+function evaluate(spec: CheckSpec, output: string): CheckResult {
   const ignoreCase = spec.options.ignoreCase === true;
   const norm = (s: string) => (ignoreCase ? s.toLowerCase() : s);
   const { type } = spec;
@@ -58,9 +78,15 @@ export function runCheck(spec: CheckSpec, output: string): CheckResult {
       return { type, pass, message: pass ? "output matches" : `expected ${quote(expected)}` };
     }
     case "contains": {
-      const needle = String(spec.value);
-      const pass = norm(output).includes(norm(needle));
-      return { type, pass, message: pass ? `contains ${quote(needle)}` : `missing ${quote(needle)}` };
+      // a list means all of them
+      const needles = (Array.isArray(spec.value) ? spec.value : [spec.value]).map(String);
+      const missing = needles.filter((n) => !norm(output).includes(norm(n)));
+      const pass = missing.length === 0;
+      return {
+        type,
+        pass,
+        message: pass ? `contains ${needles.map((n) => quote(n)).join(", ")}` : `missing ${missing.map((n) => quote(n)).join(", ")}`,
+      };
     }
     case "regex": {
       const re = compiled(String(spec.value));
