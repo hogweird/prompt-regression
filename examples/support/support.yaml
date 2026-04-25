@@ -37,6 +37,7 @@ cases:
       message: Where is my order? It's been a week.
     assert:
       - contains: tracking
+      - regex: /LH-\d+/
 
   - name: password reset
     vars:

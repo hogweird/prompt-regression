@@ -1,3 +1,4 @@
+import { parseCheck, runCheck, type CheckResult } from "./checks.js";
 import { MockProvider, type MockOptions } from "./providers/mock.js";
 import type { Provider } from "./providers/types.js";
 import { render } from "./suite/template.js";
@@ -8,7 +9,7 @@ export interface CaseResult {
   case: string;
   output: string;
   passed: boolean;
-  failures: string[];
+  checks: CheckResult[];
 }
 
 function providerFor(suite: Suite): Provider {
@@ -26,17 +27,14 @@ export async function runSuite(suite: Suite): Promise<CaseResult[]> {
     messages.push({ role: "user", content: render(suite.prompt, vars) });
 
     const res = await provider.complete({ model: suite.model, messages, temperature: 0 });
-    const failures: string[] = [];
-    for (const a of c.assert) {
-      const spec = a as Record<string, unknown>;
-      if ("equals" in spec && res.text.trim() !== String(spec.equals).trim()) {
-        failures.push(`expected ${JSON.stringify(spec.equals)}`);
-      }
-      if ("contains" in spec && !res.text.includes(String(spec.contains))) {
-        failures.push(`missing ${JSON.stringify(spec.contains)}`);
-      }
-    }
-    results.push({ suite: suite.name, case: c.name, output: res.text, passed: failures.length === 0, failures });
+    const checks = c.assert.map((a) => runCheck(parseCheck(a), res.text));
+    results.push({
+      suite: suite.name,
+      case: c.name,
+      output: res.text,
+      passed: checks.every((x) => x.pass),
+      checks,
+    });
   }
   return results;
 }

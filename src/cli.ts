@@ -15,7 +15,7 @@ async function run(files: string[]): Promise<number> {
     const suite = await loadSuite(file);
     for (const r of await runSuite(suite)) {
       console.log(`${r.passed ? "PASS" : "FAIL"} ${r.suite} / ${r.case}`);
-      for (const f of r.failures) console.log(`     ${f}`);
+      for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
       if (!r.passed) failed++;
     }
   }
