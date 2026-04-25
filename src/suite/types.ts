@@ -1,3 +1,5 @@
+import type { CheckSpec } from "../checks.js";
+
 export type Role = "system" | "user" | "assistant";
 
 export interface Message {
@@ -10,7 +12,7 @@ export type Vars = Record<string, unknown>;
 export interface CaseSpec {
   name: string;
   vars: Vars;
-  assert: unknown[];
+  assert: CheckSpec[];
 }
 
 export interface ProviderSpec {

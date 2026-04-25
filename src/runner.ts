@@ -1,4 +1,4 @@
-import { parseCheck, runCheck, type CheckResult } from "./checks.js";
+import { runCheck, type CheckResult } from "./checks.js";
 import { MockProvider, type MockOptions } from "./providers/mock.js";
 import type { Provider } from "./providers/types.js";
 import { render } from "./suite/template.js";
@@ -27,7 +27,7 @@ export async function runSuite(suite: Suite): Promise<CaseResult[]> {
     messages.push({ role: "user", content: render(suite.prompt, vars) });
 
     const res = await provider.complete({ model: suite.model, messages, temperature: 0 });
-    const checks = c.assert.map((a) => runCheck(parseCheck(a), res.text));
+    const checks = c.assert.map((a) => runCheck(a, res.text));
     results.push({
       suite: suite.name,
       case: c.name,
