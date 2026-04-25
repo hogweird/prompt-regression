@@ -7,8 +7,9 @@
     "prompt-regression": "dist/cli.js"
   },
   "scripts": {
-    "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "vitest run"
   },
   "engines": {
     "node": ">=22"
@@ -17,7 +18,8 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^24.12.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.4"
   },
   "dependencies": {
     "yaml": "^2.8.3"
