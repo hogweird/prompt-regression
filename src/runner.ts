@@ -1,5 +1,6 @@
+import { ResponseCache } from "./cache/cache.js";
 import { runCheck, type CheckResult } from "./checks.js";
-import { createProvider, type Provider } from "./providers/index.js";
+import { createProvider, type CompletionRequest, type CompletionResponse, type Provider } from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
 import type { Suite } from "./suite/types.js";
 
@@ -16,6 +17,7 @@ export interface TestResult {
   checks: CheckResult[];
   error?: string;
   latencyMs: number;
+  cached: boolean;
 }
 
 export interface RunOptions extends MatrixOverrides {
@@ -23,7 +25,20 @@ export interface RunOptions extends MatrixOverrides {
   provider?: string;
 }
 
-async function runOne(provider: Provider, t: TestInstance): Promise<TestResult> {
+async function complete(
+  provider: Provider,
+  cache: ResponseCache,
+  req: CompletionRequest,
+): Promise<{ res: CompletionResponse; cached: boolean }> {
+  const key = cache.keyFor(provider.id, req);
+  const hit = await cache.get(key);
+  if (hit) return { res: hit, cached: true };
+  const res = await provider.complete(req);
+  await cache.set(key, req, res);
+  return { res, cached: false };
+}
+
+async function runOne(provider: Provider, cache: ResponseCache, t: TestInstance): Promise<TestResult> {
   const base = {
     id: t.id,
     key: t.key,
@@ -35,7 +50,8 @@ async function runOne(provider: Provider, t: TestInstance): Promise<TestResult> 
   };
   const started = performance.now();
   try {
-    const res = await provider.complete({ model: t.model, messages: t.messages, temperature: t.temperature });
+    const req = { model: t.model, messages: t.messages, temperature: t.temperature };
+    const { res, cached } = await complete(provider, cache, req);
     const checks = t.assert.map((a) => runCheck(a, res.text));
     return {
       ...base,
@@ -43,6 +59,7 @@ async function runOne(provider: Provider, t: TestInstance): Promise<TestResult> 
       passed: checks.every((c) => c.pass),
       checks,
       latencyMs: Math.round(performance.now() - started),
+      cached,
     };
   } catch (err) {
     return {
@@ -52,13 +69,15 @@ async function runOne(provider: Provider, t: TestInstance): Promise<TestResult> 
       checks: [],
       error: (err as Error).message,
       latencyMs: Math.round(performance.now() - started),
+      cached: false,
     };
   }
 }
 
 export async function runSuite(suite: Suite, opts: RunOptions = {}): Promise<TestResult[]> {
   const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
+  const cache = new ResponseCache();
   const results: TestResult[] = [];
-  for (const t of expand(suite, opts)) results.push(await runOne(provider, t));
+  for (const t of expand(suite, opts)) results.push(await runOne(provider, cache, t));
   return results;
 }

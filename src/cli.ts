@@ -37,7 +37,7 @@ async function run(argv: string[]): Promise<number> {
   for (const file of positionals) {
     const suite = await loadSuite(file);
     for (const r of await runSuite(suite, { provider: values.provider, models, temperatures })) {
-      console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}`);
+      console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}${r.cached ? " (cached)" : ""}`);
       if (r.error) console.log(`     error: ${r.error}`);
       for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
       if (!r.passed) failed++;
