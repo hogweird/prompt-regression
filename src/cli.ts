@@ -1,19 +1,34 @@
 #!/usr/bin/env node
-import { loadSuite, SuiteError } from "./suite/load.js";
+import { parseArgs } from "node:util";
+import { ProviderError } from "./providers/index.js";
 import { runSuite } from "./runner.js";
+import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
 
-const USAGE = `usage: prompt-regression run <suite.yaml...>`;
+const USAGE = `usage: prompt-regression run [options] <suite.yaml...>
 
-async function run(files: string[]): Promise<number> {
-  if (files.length === 0) {
+options:
+  --provider <id>   use this provider for every suite (mock, openai)
+  --model <name>    override the suite's model
+  -h, --help        show this help`;
+
+async function run(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      provider: { type: "string" },
+      model: { type: "string" },
+    },
+  });
+  if (positionals.length === 0) {
     console.error(USAGE);
     return 2;
   }
   let failed = 0;
-  for (const file of files) {
+  for (const file of positionals) {
     const suite = await loadSuite(file);
-    for (const r of await runSuite(suite)) {
+    for (const r of await runSuite(suite, { provider: values.provider, model: values.model })) {
       console.log(`${r.passed ? "PASS" : "FAIL"} ${r.suite} / ${r.case}`);
       for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
       if (!r.passed) failed++;
@@ -36,9 +51,11 @@ async function main(argv: string[]): Promise<number> {
 
 main(process.argv.slice(2)).then(
   (code) => (process.exitCode = code),
-  (err) => {
-    if (err instanceof SuiteError || err instanceof TemplateError) console.error(err.message);
-    else console.error(err);
+  (err: unknown) => {
+    const known = [SuiteError, TemplateError, ProviderError].some((E) => err instanceof E);
+    // parseArgs throws TypeErrors with a code for bad flags
+    const badFlag = (err as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
+    console.error(known || badFlag ? (err as Error).message : err);
     process.exitCode = 2;
   },
 );

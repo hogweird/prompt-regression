@@ -1,7 +1,5 @@
 import { runCheck, type CheckResult } from "./checks.js";
-import { MockProvider, type MockOptions } from "./providers/mock.js";
-import { OpenAICompatibleProvider } from "./providers/openai.js";
-import type { Provider } from "./providers/types.js";
+import { createProvider } from "./providers/index.js";
 import { render } from "./suite/template.js";
 import type { Message, Suite } from "./suite/types.js";
 
@@ -13,14 +11,15 @@ export interface CaseResult {
   checks: CheckResult[];
 }
 
-function providerFor(suite: Suite): Provider {
-  if (suite.provider.id === "mock") return new MockProvider(suite.provider.options as MockOptions);
-  if (suite.provider.id === "openai") return new OpenAICompatibleProvider(suite.provider.options);
-  throw new Error(`unknown provider: ${suite.provider.id}`);
+export interface RunOptions {
+  /** overrides the suite's provider id, keeps its options */
+  provider?: string;
+  model?: string;
 }
 
-export async function runSuite(suite: Suite): Promise<CaseResult[]> {
-  const provider = providerFor(suite);
+export async function runSuite(suite: Suite, opts: RunOptions = {}): Promise<CaseResult[]> {
+  const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
+  const model = opts.model ?? suite.model;
   const results: CaseResult[] = [];
   for (const c of suite.cases) {
     const vars = { ...suite.vars, ...c.vars };
@@ -28,7 +27,7 @@ export async function runSuite(suite: Suite): Promise<CaseResult[]> {
     if (suite.system) messages.push({ role: "system", content: render(suite.system, vars) });
     messages.push({ role: "user", content: render(suite.prompt, vars) });
 
-    const res = await provider.complete({ model: suite.model, messages, temperature: 0 });
+    const res = await provider.complete({ model, messages, temperature: 0 });
     const checks = c.assert.map((a) => runCheck(a, res.text));
     results.push({
       suite: suite.name,
