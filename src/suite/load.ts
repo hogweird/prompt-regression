@@ -17,7 +17,18 @@ function isMap(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-const SUITE_KEYS = ["name", "description", "provider", "model", "system", "prompt", "vars", "cases"];
+const SUITE_KEYS = [
+  "name",
+  "description",
+  "provider",
+  "model",
+  "models",
+  "temperatures",
+  "system",
+  "prompt",
+  "vars",
+  "cases",
+];
 const CASE_KEYS = ["name", "vars", "assert"];
 
 const at = (where: string, msg: string) => (where ? `${where}: ${msg}` : msg);
@@ -53,6 +64,25 @@ function providerSpec(file: string, raw: unknown): ProviderSpec {
   throw new SuiteError(file, "`provider` must be a name or a mapping with an `id`");
 }
 
+function models(file: string, doc: Record<string, unknown>): string[] {
+  if (doc.model !== undefined && doc.models !== undefined) throw new SuiteError(file, "use either `model` or `models`");
+  const raw = doc.models ?? doc.model ?? "echo";
+  const list = Array.isArray(raw) ? raw : [raw];
+  if (list.length === 0 || !list.every((m) => typeof m === "string" && m)) {
+    throw new SuiteError(file, "`models` must be a non-empty list of names");
+  }
+  return list as string[];
+}
+
+function temperatures(file: string, raw: unknown): number[] {
+  if (raw === undefined) return [0];
+  const list = Array.isArray(raw) ? raw : [raw];
+  if (list.length === 0 || !list.every((t) => typeof t === "number" && t >= 0 && t <= 2)) {
+    throw new SuiteError(file, "`temperatures` must be numbers between 0 and 2");
+  }
+  return list as number[];
+}
+
 export async function loadSuite(file: string): Promise<Suite> {
   const doc = parse(await readFile(file, "utf8"));
   if (!isMap(doc)) throw new SuiteError(file, "expected a mapping at the top level");
@@ -79,7 +109,8 @@ export async function loadSuite(file: string): Promise<Suite> {
     file,
     description: typeof doc.description === "string" ? doc.description : undefined,
     provider: providerSpec(file, doc.provider),
-    model: typeof doc.model === "string" ? doc.model : "echo",
+    models: models(file, doc),
+    temperatures: temperatures(file, doc.temperatures),
     system: typeof doc.system === "string" ? doc.system : undefined,
     prompt: doc.prompt,
     vars: isMap(doc.vars) ? (doc.vars as Vars) : {},

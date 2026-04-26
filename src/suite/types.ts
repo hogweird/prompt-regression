@@ -25,7 +25,8 @@ export interface Suite {
   file: string;
   description?: string;
   provider: ProviderSpec;
-  model: string;
+  models: string[];
+  temperatures: number[];
   system?: string;
   prompt: string;
   vars: Vars;

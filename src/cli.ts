@@ -8,8 +8,9 @@ import { TemplateError } from "./suite/template.js";
 const USAGE = `usage: prompt-regression run [options] <suite.yaml...>
 
 options:
-  --provider <id>   use this provider for every suite (mock, openai)
-  --model <name>    override the suite's model
+  --provider <id>            use this provider for every suite (mock, openai)
+  -m, --models <a,b>         run against these models instead of the suite's
+  -t, --temperatures <0,0.7> same for temperatures
   -h, --help        show this help`;
 
 async function run(argv: string[]): Promise<number> {
@@ -18,9 +19,16 @@ async function run(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       provider: { type: "string" },
-      model: { type: "string" },
+      models: { type: "string", short: "m" },
+      temperatures: { type: "string", short: "t" },
     },
   });
+  const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
+  const temperatures = values.temperatures?.split(",").map(Number);
+  if (temperatures?.some((t) => Number.isNaN(t))) {
+    console.error(`bad --temperatures: ${values.temperatures}`);
+    return 2;
+  }
   if (positionals.length === 0) {
     console.error(USAGE);
     return 2;
@@ -28,8 +36,9 @@ async function run(argv: string[]): Promise<number> {
   let failed = 0;
   for (const file of positionals) {
     const suite = await loadSuite(file);
-    for (const r of await runSuite(suite, { provider: values.provider, model: values.model })) {
-      console.log(`${r.passed ? "PASS" : "FAIL"} ${r.suite} / ${r.case}`);
+    for (const r of await runSuite(suite, { provider: values.provider, models, temperatures })) {
+      console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}`);
+      if (r.error) console.log(`     error: ${r.error}`);
       for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
       if (!r.passed) failed++;
     }
