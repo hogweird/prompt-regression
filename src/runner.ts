@@ -1,5 +1,6 @@
 import { runCheck, type CheckResult } from "./checks.js";
 import { MockProvider, type MockOptions } from "./providers/mock.js";
+import { OpenAICompatibleProvider } from "./providers/openai.js";
 import type { Provider } from "./providers/types.js";
 import { render } from "./suite/template.js";
 import type { Message, Suite } from "./suite/types.js";
@@ -14,6 +15,7 @@ export interface CaseResult {
 
 function providerFor(suite: Suite): Provider {
   if (suite.provider.id === "mock") return new MockProvider(suite.provider.options as MockOptions);
+  if (suite.provider.id === "openai") return new OpenAICompatibleProvider(suite.provider.options);
   throw new Error(`unknown provider: ${suite.provider.id}`);
 }
 
