@@ -11,6 +11,8 @@ options:
   --provider <id>            use this provider for every suite (mock, openai)
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
+  --no-cache                 always call the provider, don't read or write the cache
+  --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
   -h, --help        show this help`;
 
 async function run(argv: string[]): Promise<number> {
@@ -21,6 +23,8 @@ async function run(argv: string[]): Promise<number> {
       provider: { type: "string" },
       models: { type: "string", short: "m" },
       temperatures: { type: "string", short: "t" },
+      "no-cache": { type: "boolean" },
+      "cache-dir": { type: "string" },
     },
   });
   const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -36,7 +40,8 @@ async function run(argv: string[]): Promise<number> {
   let failed = 0;
   for (const file of positionals) {
     const suite = await loadSuite(file);
-    for (const r of await runSuite(suite, { provider: values.provider, models, temperatures })) {
+    const cacheDir = values["no-cache"] ? null : values["cache-dir"];
+    for (const r of await runSuite(suite, { provider: values.provider, models, temperatures, cacheDir })) {
       console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}${r.cached ? " (cached)" : ""}`);
       if (r.error) console.log(`     error: ${r.error}`);
       for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);

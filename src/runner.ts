@@ -23,13 +23,16 @@ export interface TestResult {
 export interface RunOptions extends MatrixOverrides {
   /** overrides the suite's provider id, keeps its options */
   provider?: string;
+  /** null disables caching */
+  cacheDir?: string | null;
 }
 
 async function complete(
   provider: Provider,
-  cache: ResponseCache,
+  cache: ResponseCache | null,
   req: CompletionRequest,
 ): Promise<{ res: CompletionResponse; cached: boolean }> {
+  if (!cache) return { res: await provider.complete(req), cached: false };
   const key = cache.keyFor(provider.id, req);
   const hit = await cache.get(key);
   if (hit) return { res: hit, cached: true };
@@ -38,7 +41,7 @@ async function complete(
   return { res, cached: false };
 }
 
-async function runOne(provider: Provider, cache: ResponseCache, t: TestInstance): Promise<TestResult> {
+async function runOne(provider: Provider, cache: ResponseCache | null, t: TestInstance): Promise<TestResult> {
   const base = {
     id: t.id,
     key: t.key,
@@ -76,7 +79,7 @@ async function runOne(provider: Provider, cache: ResponseCache, t: TestInstance)
 
 export async function runSuite(suite: Suite, opts: RunOptions = {}): Promise<TestResult[]> {
   const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
-  const cache = new ResponseCache();
+  const cache = opts.cacheDir === null ? null : new ResponseCache(opts.cacheDir);
   const results: TestResult[] = [];
   for (const t of expand(suite, opts)) results.push(await runOne(provider, cache, t));
   return results;
