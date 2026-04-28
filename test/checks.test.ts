@@ -65,3 +65,29 @@ describe("runCheck", () => {
     expect(check({ regex: "/sorry/" }, "SORRY about that").pass).toBe(false);
   });
 });
+
+describe("json", () => {
+  const schema = {
+    type: "object",
+    required: ["total", "currency"],
+    properties: { total: { type: "number" }, currency: { enum: ["EUR", "USD"] } },
+  };
+
+  it("is-json", () => {
+    expect(check({ "is-json": true }, '{"a":1}').pass).toBe(true);
+    expect(check({ "is-json": true }, "sure! {a:1}").message).toMatch(/^not JSON/);
+  });
+
+  it("json-schema passes and fails with a useful message", () => {
+    expect(check({ "json-schema": schema }, '{"total": 12.5, "currency": "EUR"}').pass).toBe(true);
+    const r = check({ "json-schema": schema }, '{"total": "12.5", "currency": "GBP"}');
+    expect(r.pass).toBe(false);
+    expect(r.message).toContain("/total must be number");
+    expect(r.message).toContain("/currency must be equal to one of the allowed values");
+  });
+
+  it("ignores formats instead of throwing", () => {
+    const s = { type: "string", format: "email" };
+    expect(check({ "json-schema": s }, '"not an email"').pass).toBe(true);
+  });
+});

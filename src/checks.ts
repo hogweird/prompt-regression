@@ -1,3 +1,4 @@
+import { Ajv, type ValidateFunction } from "ajv";
 import { parseRegex } from "./regex.js";
 
 export interface CheckSpec {
@@ -14,7 +15,7 @@ export interface CheckResult {
   message: string;
 }
 
-const TYPES = ["equals", "contains", "regex"];
+const TYPES = ["equals", "contains", "regex", "is-json", "json-schema"];
 
 export function parseCheck(raw: unknown): CheckSpec {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -56,6 +57,28 @@ function compiled(source: string): RegExp {
   return re;
 }
 
+// formats need ajv-formats; ignore them rather than blowing up on `format: email`
+const ajv = new Ajv({ allErrors: true, strict: false, validateFormats: false });
+const validators = new Map<string, ValidateFunction>();
+
+function validatorFor(schema: unknown): ValidateFunction {
+  const id = JSON.stringify(schema);
+  let v = validators.get(id);
+  if (!v) {
+    v = ajv.compile(schema as object);
+    validators.set(id, v);
+  }
+  return v;
+}
+
+function parseJson(output: string): { ok: true; value: unknown } | { ok: false; error: string } {
+  try {
+    return { ok: true, value: JSON.parse(output.trim()) };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
 export function runCheck(spec: CheckSpec, output: string): CheckResult {
   const result = evaluate(spec, output);
   if (!spec.negate) return result;
@@ -92,6 +115,20 @@ function evaluate(spec: CheckSpec, output: string): CheckResult {
       const re = compiled(String(spec.value));
       const pass = re.test(output);
       return { type, pass, message: pass ? `matches ${re}` : `does not match ${re}` };
+    }
+    case "is-json": {
+      const parsed = parseJson(output);
+      return { type, pass: parsed.ok, message: parsed.ok ? "valid JSON" : `not JSON: ${parsed.error}` };
+    }
+    case "json-schema": {
+      const parsed = parseJson(output);
+      if (!parsed.ok) return { type, pass: false, message: `not JSON: ${parsed.error}` };
+      const validate = validatorFor(spec.value);
+      if (validate(parsed.value)) return { type, pass: true, message: "matches schema" };
+      const errors = (validate.errors ?? [])
+        .slice(0, 3)
+        .map((e) => `${e.instancePath || "/"} ${e.message ?? "is invalid"}`);
+      return { type, pass: false, message: errors.join("; ") };
     }
     default:
       throw new Error(`unknown assertion type: ${type}`);
