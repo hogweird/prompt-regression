@@ -27,6 +27,14 @@ describe("ResponseCache", () => {
     expect(c.keyFor("mock", req)).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it("every request field is part of the key", () => {
+    const c = new ResponseCache("unused");
+    const base = c.keyFor("mock", req);
+    expect(c.keyFor("mock", { ...req, temperature: 0.9 })).not.toBe(base);
+    expect(c.keyFor("mock", { ...req, temperature: 0 })).not.toBe(c.keyFor("mock", { ...req, temperature: 0.9 }));
+    expect(c.keyFor("mock", { ...req, maxTokens: 10 })).not.toBe(base);
+  });
+
   it("round-trips through disk", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "pr-cache-"));
     const c = new ResponseCache(dir);

@@ -20,7 +20,8 @@ export class ResponseCache {
   constructor(readonly dir: string = DEFAULT_CACHE_DIR) {}
 
   keyFor(providerId: string, req: CompletionRequest): string {
-    return sha256(stableStringify({ provider: providerId, model: req.model, messages: req.messages }));
+    // hash the whole request: anything that can change the answer has to be in here
+    return sha256(stableStringify({ v: 1, provider: providerId, request: req }));
   }
 
   private pathFor(key: string): string {
