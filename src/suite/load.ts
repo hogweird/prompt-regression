@@ -83,6 +83,26 @@ function temperatures(file: string, raw: unknown): number[] {
   return list as number[];
 }
 
+async function readData(file: string): Promise<unknown> {
+  const text = await readFile(file, "utf8");
+  return file.endsWith(".json") ? JSON.parse(text) : parse(text);
+}
+
+/** `json-schema: schemas/foo.json` -> load it relative to the suite file */
+async function resolveSchemaFiles(file: string, cases: CaseSpec[]): Promise<void> {
+  const dir = path.dirname(file);
+  for (const [i, c] of cases.entries()) {
+    for (const [j, spec] of c.assert.entries()) {
+      if (spec.type !== "json-schema" || typeof spec.value !== "string") continue;
+      try {
+        spec.value = await readData(path.resolve(dir, spec.value));
+      } catch (err) {
+        throw new SuiteError(file, `cases[${i}].assert[${j}]: can't load schema: ${(err as Error).message}`);
+      }
+    }
+  }
+}
+
 export async function loadSuite(file: string): Promise<Suite> {
   const doc = parse(await readFile(file, "utf8"));
   if (!isMap(doc)) throw new SuiteError(file, "expected a mapping at the top level");
@@ -103,6 +123,8 @@ export async function loadSuite(file: string): Promise<Suite> {
       assert: parseAsserts(file, where, c.assert),
     };
   });
+
+  await resolveSchemaFiles(file, cases);
 
   return {
     name: typeof doc.name === "string" ? doc.name : path.basename(file, path.extname(file)),

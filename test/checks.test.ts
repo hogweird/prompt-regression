@@ -86,6 +86,12 @@ describe("json", () => {
     expect(r.message).toContain("/currency must be equal to one of the allowed values");
   });
 
+  it("looks inside ```json fences", () => {
+    const out = '```json\n{"total": 3, "currency": "USD"}\n```';
+    expect(check({ "json-schema": schema }, out).pass).toBe(true);
+    expect(check({ "is-json": true }, "```\n[1, 2]\n```\n").pass).toBe(true);
+  });
+
   it("ignores formats instead of throwing", () => {
     const s = { type: "string", format: "email" };
     expect(check({ "json-schema": s }, '"not an email"').pass).toBe(true);

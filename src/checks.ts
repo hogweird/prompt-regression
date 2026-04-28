@@ -71,9 +71,15 @@ function validatorFor(schema: unknown): ValidateFunction {
   return v;
 }
 
+/** Models love wrapping JSON in ```json fences even when told not to. Accept that. */
+export function stripFences(text: string): string {
+  const m = /^\s*```[\w-]*[ \t]*\n([\s\S]*?)\n?```\s*$/.exec(text);
+  return m ? m[1]! : text;
+}
+
 function parseJson(output: string): { ok: true; value: unknown } | { ok: false; error: string } {
   try {
-    return { ok: true, value: JSON.parse(output.trim()) };
+    return { ok: true, value: JSON.parse(stripFences(output).trim()) };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }
