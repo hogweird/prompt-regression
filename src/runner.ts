@@ -34,6 +34,7 @@ async function complete(
 ): Promise<{ res: CompletionResponse; cached: boolean }> {
   if (!cache) return { res: await provider.complete(req), cached: false };
   const key = cache.keyFor(provider.id, req);
+  console.error("[cache]", key.slice(0, 10), req.model, req.temperature);
   const hit = await cache.get(key);
   if (hit) return { res: hit, cached: true };
   const res = await provider.complete(req);
