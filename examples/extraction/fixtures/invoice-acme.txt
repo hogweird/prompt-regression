@@ -1,0 +1,11 @@
+ACME FASTENERS GmbH          Industriestr. 12, 70565 Stuttgart
+---------------------------------------------------------------
+Invoice no.: INV-2041                  Date: 02.03.2026
+Customer: Lumen Hardware, Unit 4, Harbour Road
+
+  Qty  Description                          Unit      Total
+  6    M4 hex bolts (box of 500)            41,90     251,40
+  1    Shipping (pallet, express)                     166,80
+
+                                      Total EUR      418,20
+Payment within 14 days. Thank you for your business!
