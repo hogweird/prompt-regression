@@ -1,0 +1,41 @@
+name: extract-invoice
+description: Pull structured fields out of messy invoice text.
+
+provider:
+  id: mock
+  responses:
+    - match: INV-2041
+      reply: |
+        {"invoice_number": "INV-2041", "vendor": "Acme Fasteners GmbH", "issued": "2026-03-02",
+         "currency": "EUR", "total": 418.20,
+         "line_items": [{"description": "M4 hex bolts (box of 500)", "quantity": 6, "amount": 251.40},
+                        {"description": "Shipping", "quantity": 1, "amount": 166.80}]}
+    - match: NL-88-17
+      # fenced on purpose, the assertion should still parse it
+      reply: |
+        ```json
+        {"invoice_number": "NL-88-17", "vendor": "Nordlicht Optics AS", "issued": "2026-02-14",
+         "currency": "NOK", "total": 12950,
+         "line_items": [{"description": "Lens calibration", "quantity": 1, "amount": 12950}]}
+        ```
+
+system: |
+  Extract the invoice into JSON with keys invoice_number, vendor, issued (YYYY-MM-DD),
+  currency (ISO code), total (number) and line_items (description, quantity, amount).
+  Reply with JSON only.
+prompt: "{{invoice}}"
+
+cases:
+  - name: acme
+    vars:
+      invoice: { file: fixtures/invoice-acme.txt }
+    assert:
+      - json-schema: schemas/invoice.schema.json
+      - contains: '"total": 418.20'
+
+  - name: nordlicht (fenced output)
+    vars:
+      invoice: { file: fixtures/invoice-nordlicht.txt }
+    assert:
+      - json-schema: schemas/invoice.schema.json
+      - regex: /"currency":\s*"NOK"/
