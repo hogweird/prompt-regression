@@ -31,7 +31,7 @@ export function expand(suite: Suite, overrides: MatrixOverrides = {}): TestInsta
   const out: TestInstance[] = [];
 
   for (const c of suite.cases) {
-    const vars = { ...suite.vars, ...c.vars };
+    const vars = { ...suite.vars, fixtures: suite.fixtures, ...c.vars };
     const messages: Message[] = [];
     if (suite.system) messages.push({ role: "system", content: render(suite.system, vars) });
     messages.push({ role: "user", content: render(suite.prompt, vars) });

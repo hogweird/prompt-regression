@@ -11,6 +11,7 @@ const suite: Suite = {
   system: "sys {{x}}",
   prompt: "user {{x}} {{y}}",
   vars: { x: "X" },
+  fixtures: {},
   cases: [
     { name: "one", vars: { y: 1 }, assert: [] },
     { name: "two", vars: { y: 2, x: "override" }, assert: [] },

@@ -27,6 +27,7 @@ const SUITE_KEYS = [
   "system",
   "prompt",
   "vars",
+  "fixtures",
   "cases",
 ];
 const CASE_KEYS = ["name", "vars", "assert"];
@@ -88,6 +89,44 @@ async function readData(file: string): Promise<unknown> {
   return file.endsWith(".json") ? JSON.parse(text) : parse(text);
 }
 
+/** .json/.yaml/.yml are parsed, anything else is text (minus the trailing newline) */
+async function readFixture(file: string): Promise<unknown> {
+  if (/\.(json|ya?ml)$/i.test(file)) return readData(file);
+  return (await readFile(file, "utf8")).replace(/\r?\n$/, "");
+}
+
+async function loadFixtures(file: string, raw: unknown): Promise<Record<string, unknown>> {
+  if (raw === undefined) return {};
+  if (!isMap(raw)) throw new SuiteError(file, "`fixtures` must map names to file paths");
+  const out: Record<string, unknown> = {};
+  for (const [name, rel] of Object.entries(raw)) {
+    if (typeof rel !== "string") throw new SuiteError(file, `fixtures.${name} must be a file path`);
+    try {
+      out[name] = await readFixture(path.resolve(path.dirname(file), rel));
+    } catch (err) {
+      throw new SuiteError(file, `fixtures.${name}: ${(err as Error).message}`);
+    }
+  }
+  return out;
+}
+
+/** vars values of the form `{ file: path }` get replaced by the file contents */
+async function resolveVarFiles(file: string, where: string, vars: Vars): Promise<Vars> {
+  const out: Vars = {};
+  for (const [k, v] of Object.entries(vars)) {
+    if (isMap(v) && Object.keys(v).length === 1 && typeof v.file === "string") {
+      try {
+        out[k] = await readFixture(path.resolve(path.dirname(file), v.file));
+      } catch (err) {
+        throw new SuiteError(file, at(where, `vars.${k}: ${(err as Error).message}`));
+      }
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 /** `json-schema: schemas/foo.json` -> load it relative to the suite file */
 async function resolveSchemaFiles(file: string, cases: CaseSpec[]): Promise<void> {
   const dir = path.dirname(file);
@@ -125,6 +164,7 @@ export async function loadSuite(file: string): Promise<Suite> {
   });
 
   await resolveSchemaFiles(file, cases);
+  for (const [i, c] of cases.entries()) c.vars = await resolveVarFiles(file, `cases[${i}]`, c.vars);
 
   return {
     name: typeof doc.name === "string" ? doc.name : path.basename(file, path.extname(file)),
@@ -135,7 +175,8 @@ export async function loadSuite(file: string): Promise<Suite> {
     temperatures: temperatures(file, doc.temperatures),
     system: typeof doc.system === "string" ? doc.system : undefined,
     prompt: doc.prompt,
-    vars: isMap(doc.vars) ? (doc.vars as Vars) : {},
+    vars: await resolveVarFiles(file, "", isMap(doc.vars) ? doc.vars : {}),
+    fixtures: await loadFixtures(file, doc.fixtures),
     cases,
   };
 }

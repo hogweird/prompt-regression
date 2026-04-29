@@ -30,5 +30,7 @@ export interface Suite {
   system?: string;
   prompt: string;
   vars: Vars;
+  /** loaded fixture files, exposed to templates as {{fixtures.<name>}} */
+  fixtures: Record<string, unknown>;
   cases: CaseSpec[];
 }
