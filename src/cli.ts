@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { ProviderError } from "./providers/index.js";
-import { runSuite } from "./runner.js";
+import { runSuites } from "./runner.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
 
@@ -13,6 +13,7 @@ options:
   -t, --temperatures <0,0.7> same for temperatures
   --no-cache                 always call the provider, don't read or write the cache
   --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
+  -j, --concurrency <n>      requests in flight (default 4)
   -h, --help        show this help`;
 
 async function run(argv: string[]): Promise<number> {
@@ -25,6 +26,7 @@ async function run(argv: string[]): Promise<number> {
       temperatures: { type: "string", short: "t" },
       "no-cache": { type: "boolean" },
       "cache-dir": { type: "string" },
+      concurrency: { type: "string", short: "j" },
     },
   });
   const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -37,17 +39,30 @@ async function run(argv: string[]): Promise<number> {
     console.error(USAGE);
     return 2;
   }
-  let failed = 0;
-  for (const file of positionals) {
-    const suite = await loadSuite(file);
-    const cacheDir = values["no-cache"] ? null : values["cache-dir"];
-    for (const r of await runSuite(suite, { provider: values.provider, models, temperatures, cacheDir })) {
-      console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}${r.cached ? " (cached)" : ""}`);
-      if (r.error) console.log(`     error: ${r.error}`);
-      for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
-      if (!r.passed) failed++;
-    }
+  const concurrency = values.concurrency === undefined ? undefined : Number(values.concurrency);
+  if (concurrency !== undefined && !(Number.isInteger(concurrency) && concurrency > 0)) {
+    console.error(`bad --concurrency: ${values.concurrency}`);
+    return 2;
   }
+
+  const suites = [];
+  for (const file of positionals) suites.push(await loadSuite(file));
+  const results = await runSuites(suites, {
+    provider: values.provider,
+    models,
+    temperatures,
+    cacheDir: values["no-cache"] ? null : values["cache-dir"],
+    concurrency,
+  });
+
+  let failed = 0;
+  for (const r of results) {
+    console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}${r.cached ? " (cached)" : ""}`);
+    if (r.error) console.log(`     error: ${r.error}`);
+    for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
+    if (!r.passed) failed++;
+  }
+  console.log(`\n${results.length - failed}/${results.length} passed`);
   return failed > 0 ? 1 : 0;
 }
 

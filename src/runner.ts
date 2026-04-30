@@ -1,5 +1,6 @@
 import { ResponseCache } from "./cache/cache.js";
 import { runCheck, type CheckResult } from "./checks.js";
+import { mapPool } from "./pool.js";
 import { createProvider, type CompletionRequest, type CompletionResponse, type Provider } from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
 import type { Suite } from "./suite/types.js";
@@ -25,6 +26,8 @@ export interface RunOptions extends MatrixOverrides {
   provider?: string;
   /** null disables caching */
   cacheDir?: string | null;
+  /** max requests in flight across all suites (default 4) */
+  concurrency?: number;
 }
 
 async function complete(
@@ -77,10 +80,13 @@ async function runOne(provider: Provider, cache: ResponseCache | null, t: TestIn
   }
 }
 
-export async function runSuite(suite: Suite, opts: RunOptions = {}): Promise<TestResult[]> {
-  const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
+export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise<TestResult[]> {
   const cache = opts.cacheDir === null ? null : new ResponseCache(opts.cacheDir);
-  const results: TestResult[] = [];
-  for (const t of expand(suite, opts)) results.push(await runOne(provider, cache, t));
-  return results;
+  // providers are created up front so config errors surface before anything runs
+  const jobs: { provider: Provider; t: TestInstance }[] = [];
+  for (const suite of suites) {
+    const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
+    for (const t of expand(suite, opts)) jobs.push({ provider, t });
+  }
+  return mapPool(jobs, opts.concurrency ?? 4, ({ provider, t }) => runOne(provider, cache, t));
 }
