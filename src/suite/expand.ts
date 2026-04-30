@@ -20,6 +20,17 @@ export interface MatrixOverrides {
   temperatures?: number[];
 }
 
+/** string values in assertions can use vars too: `contains: "{{expected}}"` */
+function renderAssert(specs: CheckSpec[], vars: Record<string, unknown>): CheckSpec[] {
+  return specs.map((spec) => {
+    if (typeof spec.value === "string") return { ...spec, value: render(spec.value, vars) };
+    if (Array.isArray(spec.value) && spec.value.every((v) => typeof v === "string")) {
+      return { ...spec, value: spec.value.map((v: string) => render(v, vars)) };
+    }
+    return spec;
+  });
+}
+
 export function instanceKey(suite: string, caseName: string, model: string, temperature: number): string {
   return [suite, caseName, model, temperature].join("::");
 }
@@ -35,6 +46,7 @@ export function expand(suite: Suite, overrides: MatrixOverrides = {}): TestInsta
     const messages: Message[] = [];
     if (suite.system) messages.push({ role: "system", content: render(suite.system, vars) });
     messages.push({ role: "user", content: render(suite.prompt, vars) });
+    const assert = renderAssert(c.assert, vars);
 
     for (const model of models) {
       for (const temperature of temperatures) {
@@ -46,7 +58,7 @@ export function expand(suite: Suite, overrides: MatrixOverrides = {}): TestInsta
           model,
           temperature,
           messages,
-          assert: c.assert,
+          assert,
         });
       }
     }

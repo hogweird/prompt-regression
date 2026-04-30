@@ -30,7 +30,7 @@ const SUITE_KEYS = [
   "fixtures",
   "cases",
 ];
-const CASE_KEYS = ["name", "vars", "assert"];
+const CASE_KEYS = ["name", "vars", "assert", "each"];
 
 const at = (where: string, msg: string) => (where ? `${where}: ${msg}` : msg);
 
@@ -110,6 +110,34 @@ async function loadFixtures(file: string, raw: unknown): Promise<Record<string, 
   return out;
 }
 
+/**
+ * `each: fixtures/rows.yaml` (or an inline list): one case per row, the row's
+ * fields become vars. Rows can carry a `name` or `id` to get readable ids.
+ */
+async function eachCases(file: string, where: string, base: CaseSpec, raw: unknown): Promise<CaseSpec[]> {
+  let rows: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      rows = await readData(path.resolve(path.dirname(file), raw));
+    } catch (err) {
+      throw new SuiteError(file, at(where, `each: ${(err as Error).message}`));
+    }
+  }
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new SuiteError(file, at(where, "each must be a non-empty list (or a file containing one)"));
+  }
+  return rows.map((row, j) => {
+    if (!isMap(row)) throw new SuiteError(file, at(where, `each[${j}] must be a mapping`));
+    const label = typeof row.name === "string" || typeof row.id === "string" ? row.name ?? row.id : j + 1;
+    return {
+      name: `${base.name}: ${String(label)}`,
+      vars: { ...base.vars, ...row },
+      // shared specs; values get templated per instance, never mutated
+      assert: base.assert,
+    };
+  });
+}
+
 /** vars values of the form `{ file: path }` get replaced by the file contents */
 async function resolveVarFiles(file: string, where: string, vars: Vars): Promise<Vars> {
   const out: Vars = {};
@@ -151,17 +179,20 @@ export async function loadSuite(file: string): Promise<Suite> {
     throw new SuiteError(file, "`cases` must be a non-empty list");
   }
 
-  const cases: CaseSpec[] = doc.cases.map((c, i) => {
+  const cases: CaseSpec[] = [];
+  for (const [i, c] of doc.cases.entries()) {
     const where = `cases[${i}]`;
     if (!isMap(c)) throw new SuiteError(file, `cases[${i}] must be a mapping`);
     checkKeys(file, where, c, CASE_KEYS);
     if (c.vars !== undefined && !isMap(c.vars)) throw new SuiteError(file, at(where, "vars must be a mapping"));
-    return {
+    const base: CaseSpec = {
       name: typeof c.name === "string" ? c.name : `case ${i + 1}`,
       vars: isMap(c.vars) ? c.vars : {},
       assert: parseAsserts(file, where, c.assert),
     };
-  });
+    if (c.each === undefined) cases.push(base);
+    else cases.push(...(await eachCases(file, where, base, c.each)));
+  }
 
   await resolveSchemaFiles(file, cases);
   for (const [i, c] of cases.entries()) c.vars = await resolveVarFiles(file, `cases[${i}]`, c.vars);

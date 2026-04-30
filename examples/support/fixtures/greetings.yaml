@@ -1,0 +1,10 @@
+# one case per row; fields become vars
+- name: english
+  message: Hello! Do you ship to Norway?
+  expect: ship
+- name: german
+  message: Hallo! Liefert ihr nach Norwegen?
+  expect: Norwegen
+- name: shouting
+  message: HELLO?? DO YOU SHIP TO NORWAY???
+  expect: Norway
