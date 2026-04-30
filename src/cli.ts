@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { ProviderError } from "./providers/index.js";
+import { buildReport, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
+import { VERSION } from "./version.js";
 
 const USAGE = `usage: prompt-regression run [options] <suite.yaml...>
 
@@ -14,6 +16,8 @@ options:
   --no-cache                 always call the provider, don't read or write the cache
   --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
   -j, --concurrency <n>      requests in flight (default 4)
+  -o, --out <file.json>      write results as JSON
+  -v, --version              print the version
   -h, --help        show this help`;
 
 async function run(argv: string[]): Promise<number> {
@@ -27,6 +31,7 @@ async function run(argv: string[]): Promise<number> {
       "no-cache": { type: "boolean" },
       "cache-dir": { type: "string" },
       concurrency: { type: "string", short: "j" },
+      out: { type: "string", short: "o" },
     },
   });
   const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -47,6 +52,7 @@ async function run(argv: string[]): Promise<number> {
 
   const suites = [];
   for (const file of positionals) suites.push(await loadSuite(file));
+  const startedAt = new Date();
   const results = await runSuites(suites, {
     provider: values.provider,
     models,
@@ -63,6 +69,10 @@ async function run(argv: string[]): Promise<number> {
     if (!r.passed) failed++;
   }
   console.log(`\n${results.length - failed}/${results.length} passed`);
+  if (values.out) {
+    await writeReport(values.out, buildReport(results, startedAt));
+    console.log(`results written to ${values.out}`);
+  }
   return failed > 0 ? 1 : 0;
 }
 
@@ -70,6 +80,10 @@ async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === "-h" || cmd === "--help") {
     console.log(USAGE);
+    return 0;
+  }
+  if (cmd === "-v" || cmd === "--version") {
+    console.log(VERSION);
     return 0;
   }
   if (cmd === "run") return run(rest);
