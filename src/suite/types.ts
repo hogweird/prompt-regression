@@ -20,6 +20,12 @@ export interface ProviderSpec {
   options: Record<string, unknown>;
 }
 
+export interface JudgeSpec {
+  /** defaults to the suite's provider */
+  provider?: ProviderSpec;
+  model?: string;
+}
+
 export interface Suite {
   name: string;
   file: string;
@@ -30,6 +36,7 @@ export interface Suite {
   system?: string;
   prompt: string;
   vars: Vars;
+  judge: JudgeSpec;
   /** loaded fixture files, exposed to templates as {{fixtures.<name>}} */
   fixtures: Record<string, unknown>;
   cases: CaseSpec[];

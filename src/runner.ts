@@ -1,5 +1,5 @@
 import { ResponseCache } from "./cache/cache.js";
-import { runCheck, type CheckResult } from "./checks.js";
+import { runCheck, type CheckContext, type CheckResult } from "./checks.js";
 import { mapPool } from "./pool.js";
 import { createProvider, type CompletionRequest, type CompletionResponse, type Provider } from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
@@ -28,6 +28,14 @@ export interface RunOptions extends MatrixOverrides {
   cacheDir?: string | null;
   /** max requests in flight across all suites (default 4) */
   concurrency?: number;
+  /** judge model when neither the assertion nor the suite names one */
+  judgeModel?: string;
+}
+
+interface Job {
+  provider: Provider;
+  judge: CheckContext["judge"];
+  t: TestInstance;
 }
 
 async function complete(
@@ -44,7 +52,11 @@ async function complete(
   return { res, cached: false };
 }
 
-async function runOne(provider: Provider, cache: ResponseCache | null, t: TestInstance): Promise<TestResult> {
+function lastUser(t: TestInstance): string {
+  return t.messages.findLast((m) => m.role === "user")?.content ?? "";
+}
+
+async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job): Promise<TestResult> {
   const base = {
     id: t.id,
     key: t.key,
@@ -58,7 +70,9 @@ async function runOne(provider: Provider, cache: ResponseCache | null, t: TestIn
   try {
     const req = { model: t.model, messages: t.messages, temperature: t.temperature };
     const { res, cached } = await complete(provider, cache, req);
-    const checks = t.assert.map((a) => runCheck(a, res.text));
+    const ctx: CheckContext = { input: lastUser(t), judge };
+    const checks: CheckResult[] = [];
+    for (const a of t.assert) checks.push(await runCheck(a, res.text, ctx));
     return {
       ...base,
       output: res.text,
@@ -83,10 +97,17 @@ async function runOne(provider: Provider, cache: ResponseCache | null, t: TestIn
 export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise<TestResult[]> {
   const cache = opts.cacheDir === null ? null : new ResponseCache(opts.cacheDir);
   // providers are created up front so config errors surface before anything runs
-  const jobs: { provider: Provider; t: TestInstance }[] = [];
+  const jobs: Job[] = [];
   for (const suite of suites) {
     const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
-    for (const t of expand(suite, opts)) jobs.push({ provider, t });
+    const judgeProvider = suite.judge.provider ? createProvider(suite.judge.provider) : provider;
+    const judge = async (prompt: string, model?: string) => {
+      const judgeModel = model ?? suite.judge.model ?? opts.judgeModel;
+      if (!judgeModel) throw new Error("judge assertion needs a model: set judge.model in the suite or --judge-model");
+      const req = { model: judgeModel, messages: [{ role: "user" as const, content: prompt }], temperature: 0 };
+      return (await complete(judgeProvider, cache, req)).res.text;
+    };
+    for (const t of expand(suite, opts)) jobs.push({ provider, judge, t });
   }
-  return mapPool(jobs, opts.concurrency ?? 4, ({ provider, t }) => runOne(provider, cache, t));
+  return mapPool(jobs, opts.concurrency ?? 4, (job) => runOne(cache, job));
 }

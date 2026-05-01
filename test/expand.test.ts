@@ -12,6 +12,7 @@ const suite: Suite = {
   prompt: "user {{x}} {{y}}",
   vars: { x: "X" },
   fixtures: {},
+  judge: {},
   cases: [
     { name: "one", vars: { y: 1 }, assert: [] },
     { name: "two", vars: { y: 2, x: "override" }, assert: [] },

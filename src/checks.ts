@@ -1,4 +1,5 @@
 import { Ajv, type ValidateFunction } from "ajv";
+import { judgePrompt, parseVerdict } from "./judge.js";
 import { parseRegex } from "./regex.js";
 
 export interface CheckSpec {
@@ -13,9 +14,18 @@ export interface CheckResult {
   type: string;
   pass: boolean;
   message: string;
+  /** judge only */
+  score?: number;
 }
 
-const TYPES = ["equals", "contains", "regex", "is-json", "json-schema"];
+export interface CheckContext {
+  /** what the model was asked (last user message), for the judge */
+  input: string;
+  /** sends a grading prompt to the judge model and returns its reply */
+  judge?: (prompt: string, model?: string) => Promise<string>;
+}
+
+const TYPES = ["equals", "contains", "regex", "is-json", "json-schema", "judge"];
 
 export function parseCheck(raw: unknown): CheckSpec {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -85,14 +95,33 @@ function parseJson(output: string): { ok: true; value: unknown } | { ok: false; 
   }
 }
 
-export function runCheck(spec: CheckSpec, output: string): CheckResult {
-  const result = evaluate(spec, output);
+export async function runCheck(spec: CheckSpec, output: string, ctx: CheckContext): Promise<CheckResult> {
+  const result = spec.type === "judge" ? await judge(spec, output, ctx) : evaluate(spec, output);
   if (!spec.negate) return result;
   return {
     type: `not-${spec.type}`,
     pass: !result.pass,
     message: result.pass ? `should not have: ${result.message}` : result.message,
   };
+}
+
+async function judge(spec: CheckSpec, output: string, ctx: CheckContext): Promise<CheckResult> {
+  const rubric = typeof spec.options.rubric === "string" ? spec.options.rubric : String(spec.value ?? "");
+  if (!rubric.trim()) throw new Error("judge assertion needs a rubric");
+  if (!ctx.judge) throw new Error("no judge configured");
+  const threshold = typeof spec.options.threshold === "number" ? spec.options.threshold : 0.7;
+  const model = typeof spec.options.model === "string" ? spec.options.model : undefined;
+
+  const reply = await ctx.judge(judgePrompt(rubric, ctx.input, output), model);
+  let verdict;
+  try {
+    verdict = parseVerdict(reply);
+  } catch (err) {
+    return { type: "judge", pass: false, message: (err as Error).message };
+  }
+  const pass = verdict.score >= threshold;
+  const message = `score ${verdict.score.toFixed(2)} ${pass ? ">=" : "<"} ${threshold}${verdict.reason ? `: ${verdict.reason}` : ""}`;
+  return { type: "judge", pass, message, score: verdict.score };
 }
 
 function evaluate(spec: CheckSpec, output: string): CheckResult {

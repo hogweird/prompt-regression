@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { parseCheck, type CheckSpec } from "../checks.js";
-import type { CaseSpec, ProviderSpec, Suite, Vars } from "./types.js";
+import type { CaseSpec, JudgeSpec, ProviderSpec, Suite, Vars } from "./types.js";
 
 export class SuiteError extends Error {
   constructor(
@@ -28,6 +28,7 @@ const SUITE_KEYS = [
   "prompt",
   "vars",
   "fixtures",
+  "judge",
   "cases",
 ];
 const CASE_KEYS = ["name", "vars", "assert", "each"];
@@ -63,6 +64,17 @@ function providerSpec(file: string, raw: unknown): ProviderSpec {
     return { id, options };
   }
   throw new SuiteError(file, "`provider` must be a name or a mapping with an `id`");
+}
+
+function judgeSpec(file: string, raw: unknown): JudgeSpec {
+  if (raw === undefined) return {};
+  if (!isMap(raw)) throw new SuiteError(file, "`judge` must be a mapping with `model` and optionally `provider`");
+  checkKeys(file, "judge", raw, ["model", "provider"]);
+  if (raw.model !== undefined && typeof raw.model !== "string") throw new SuiteError(file, "judge.model must be a string");
+  return {
+    model: raw.model,
+    provider: raw.provider === undefined ? undefined : providerSpec(file, raw.provider),
+  };
 }
 
 function models(file: string, doc: Record<string, unknown>): string[] {
@@ -208,6 +220,7 @@ export async function loadSuite(file: string): Promise<Suite> {
     prompt: doc.prompt,
     vars: await resolveVarFiles(file, "", isMap(doc.vars) ? doc.vars : {}),
     fixtures: await loadFixtures(file, doc.fixtures),
+    judge: judgeSpec(file, doc.judge),
     cases,
   };
 }
