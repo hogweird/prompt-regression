@@ -93,15 +93,18 @@ export class MockProvider implements Provider {
 
   async complete(req: CompletionRequest): Promise<CompletionResponse> {
     const input = lastUser(req.messages);
+    // judge prompts embed the graded input/output, so ordinary rules would
+    // happily match them too. Judges only listen to rules that name them.
+    const isJudge = /judge/i.test(req.model);
     let text: string | undefined;
     for (const rule of this.options.responses ?? []) {
-      if (rule.model && rule.model !== req.model) continue;
+      if (isJudge ? rule.model !== req.model : rule.model && rule.model !== req.model) continue;
       if (matches(rule.match, input)) {
         text = rule.reply;
         break;
       }
     }
-    if (text === undefined && /judge/i.test(req.model)) text = heuristicJudge(input);
+    if (text === undefined && isJudge) text = heuristicJudge(input);
     if (text === undefined) {
       const fallback = this.options.fallback ?? "echo";
       text = fallback === "echo" ? input : fallback;

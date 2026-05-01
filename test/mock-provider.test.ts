@@ -49,6 +49,19 @@ describe("heuristicJudge", () => {
     expect(parseVerdict(res.text).score).toBe(1);
   });
 
+  it("ordinary rules don't answer judge prompts", async () => {
+    const p = new MockProvider({
+      responses: [
+        { match: "Norway", reply: "We ship to Norway" },
+        { match: "always", reply: '{"score": 0.1}', model: "strict-judge" },
+      ],
+    });
+    const prompt = judgePrompt("mentions Norway", "Do you ship to Norway?", "We ship to Norway");
+    expect(parseVerdict((await p.complete({ ...user(prompt), model: "mock-judge" })).text).score).toBe(1);
+    const scripted = await p.complete({ ...user(prompt + " always"), model: "strict-judge" });
+    expect(parseVerdict(scripted.text).score).toBe(0.1);
+  });
+
   it("ignores prompts that are not judge prompts", () => {
     expect(heuristicJudge("hello")).toBeUndefined();
   });
