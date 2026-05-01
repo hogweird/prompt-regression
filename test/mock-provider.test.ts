@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { judgePrompt, parseVerdict } from "../src/judge.js";
+import { heuristicJudge, MockProvider } from "../src/providers/mock.js";
+
+const user = (content: string) => ({ model: "m", messages: [{ role: "user" as const, content }] });
+
+describe("MockProvider", () => {
+  it("echoes by default", async () => {
+    expect((await new MockProvider().complete(user("ping"))).text).toBe("ping");
+  });
+
+  it("first matching rule wins, model filter applies", async () => {
+    const p = new MockProvider({
+      responses: [
+        { match: "refund", reply: "big model refund", model: "big" },
+        { match: "/REFUND/i", reply: "refund ok" },
+      ],
+      fallback: "dunno",
+    });
+    expect((await p.complete(user("a refund please"))).text).toBe("refund ok");
+    expect((await p.complete({ ...user("a refund please"), model: "big" })).text).toBe("big model refund");
+    expect((await p.complete(user("hello"))).text).toBe("dunno");
+  });
+
+  it("reports rough token usage", async () => {
+    const res = await new MockProvider().complete(user("one two three"));
+    expect(res.usage).toEqual({ promptTokens: 3, completionTokens: 3 });
+  });
+});
+
+describe("heuristicJudge", () => {
+  const rubric = "- apologises for the delay\n- gives a tracking number\n- offers a refund";
+
+  it("scores by rubric coverage", () => {
+    const out = "We apologise for the delay. Your tracking number is LH-1.";
+    const v = parseVerdict(heuristicJudge(judgePrompt(rubric, "where is it", out))!);
+    expect(v.score).toBeCloseTo(0.67);
+    expect(v.reason).toBe("missing: offers a refund");
+  });
+
+  it("full marks when everything is there", () => {
+    const out = "Apologies for the delay! Tracking number LH-1, and we have refunded the shipping.";
+    expect(parseVerdict(heuristicJudge(judgePrompt(rubric, "", out))!).score).toBe(1);
+  });
+
+  it("is what *judge* models answer with", async () => {
+    const p = new MockProvider();
+    const res = await p.complete({ ...user(judgePrompt("mentions Norway", "", "We ship to Norway")), model: "mock-judge" });
+    expect(parseVerdict(res.text).score).toBe(1);
+  });
+
+  it("ignores prompts that are not judge prompts", () => {
+    expect(heuristicJudge("hello")).toBeUndefined();
+  });
+});
+
+describe("parseVerdict", () => {
+  it("handles fences, chatter and 0-10 scales", () => {
+    expect(parseVerdict('```json\n{"score": 0.8, "reason": "ok"}\n```')).toEqual({ score: 0.8, reason: "ok" });
+    expect(parseVerdict('Sure! Here is my verdict: {"score": 7} hope that helps').score).toBe(0.7);
+    expect(parseVerdict('{"pass": true}').score).toBe(1);
+  });
+
+  it("throws on garbage", () => {
+    expect(() => parseVerdict("looks good to me")).toThrow(/no JSON/);
+    expect(() => parseVerdict('{"verdict": "good"}')).toThrow(/no numeric score/);
+  });
+});

@@ -28,6 +28,55 @@ function matches(pattern: string, text: string): boolean {
   return text.toLowerCase().includes(pattern.toLowerCase());
 }
 
+const STOPWORDS = new Set(
+  ("the and with that this should must reply output answer mentions mention includes include does from about " +
+    "have into than then them they their your some only also when what which while each very more most less " +
+    "clear clearly briefly brief response user customer").split(" "),
+);
+
+function keywords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 4 && !STOPWORDS.has(w));
+}
+
+function tag(prompt: string, name: string): string | undefined {
+  return new RegExp(`<${name}>\\n?([\\s\\S]*?)\\n?</${name}>`).exec(prompt)?.[1];
+}
+
+/**
+ * Poor man's grader for `*judge*` models: each rubric bullet counts as covered
+ * when at least half of its keywords show up in the output (prefix match, so
+ * "apologise" covers "apologising"). Obviously not a real judge, but it is
+ * deterministic and good enough to exercise the plumbing.
+ */
+export function heuristicJudge(prompt: string): string | undefined {
+  const rubric = tag(prompt, "rubric");
+  const output = tag(prompt, "output");
+  if (rubric === undefined || output === undefined) return undefined;
+
+  const bullets = rubric
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+  const items = bullets.length ? bullets : [rubric];
+  const words = new Set(keywords(output));
+  const has = (k: string) => [...words].some((w) => w.startsWith(k.slice(0, Math.max(4, k.length - 2))));
+
+  const missing: string[] = [];
+  for (const item of items) {
+    const ks = keywords(item);
+    const hit = ks.filter(has).length;
+    if (ks.length > 0 && hit * 2 < ks.length) missing.push(item);
+  }
+  const score = Math.round(((items.length - missing.length) / items.length) * 100) / 100;
+  const reason = missing.length
+    ? `missing: ${missing.join("; ")}`
+    : `covers all ${items.length} rubric point${items.length === 1 ? "" : "s"}`;
+  return JSON.stringify({ score, reason });
+}
+
 function countTokens(text: string): number {
   // close enough for a fake
   return text.split(/\s+/).filter(Boolean).length;
@@ -52,6 +101,7 @@ export class MockProvider implements Provider {
         break;
       }
     }
+    if (text === undefined && /judge/i.test(req.model)) text = heuristicJudge(input);
     if (text === undefined) {
       const fallback = this.options.fallback ?? "echo";
       text = fallback === "echo" ? input : fallback;
