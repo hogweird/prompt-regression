@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { ProviderError } from "./providers/index.js";
-import { buildReport, writeReport } from "./report/results.js";
+import { compare } from "./report/compare.js";
+import { buildReport, readReport, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
@@ -18,6 +19,7 @@ options:
   --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
   -j, --concurrency <n>      requests in flight (default 4)
   -o, --out <file.json>      write results as JSON
+  -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
   -v, --version              print the version
   -h, --help        show this help`;
 
@@ -34,6 +36,7 @@ async function run(argv: string[]): Promise<number> {
       "cache-dir": { type: "string" },
       concurrency: { type: "string", short: "j" },
       out: { type: "string", short: "o" },
+      baseline: { type: "string", short: "b" },
     },
   });
   const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -52,6 +55,7 @@ async function run(argv: string[]): Promise<number> {
     return 2;
   }
 
+  const baseline = values.baseline ? await readReport(values.baseline) : undefined;
   const suites = [];
   for (const file of positionals) suites.push(await loadSuite(file));
   const startedAt = new Date();
@@ -76,7 +80,16 @@ async function run(argv: string[]): Promise<number> {
     await writeReport(values.out, buildReport(results, startedAt));
     console.log(`results written to ${values.out}`);
   }
-  return failed > 0 ? 1 : 0;
+
+  if (!baseline) return failed > 0 ? 1 : 0;
+
+  const cmp = compare(results, baseline.results);
+  const parts = Object.entries(cmp.counts)
+    .filter(([kind, n]) => n > 0 && kind !== "unchanged")
+    .map(([kind, n]) => `${n} ${kind}`);
+  console.log(`vs baseline: ${parts.length ? parts.join(", ") : "no changes"}`);
+  for (const c of cmp.regressions) console.log(`  REGRESSION ${c.current?.id ?? c.key}`);
+  return cmp.regressions.length > 0 ? 1 : 0;
 }
 
 async function main(argv: string[]): Promise<number> {
