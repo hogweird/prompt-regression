@@ -1,0 +1,45 @@
+name: release-notes
+description: Summarise a changelog into user-facing release notes, graded by a judge model.
+
+provider:
+  id: mock
+  responses:
+    - match: v2.4.0
+      reply: |
+        Version 2.4.0 adds offline mode, so you can keep editing without a
+        connection. Exports to PDF are about twice as fast, and we fixed the
+        crash when opening very large projects.
+    - match: v2.5.0
+      reply: |
+        This release contains various improvements and bug fixes.
+
+# the judge goes through the same provider; mock-judge counts rubric keywords
+judge:
+  model: mock-judge
+
+system: |
+  Turn the changelog into three sentences of release notes for end users.
+  No internal ticket numbers, no jargon.
+prompt: "{{changelog}}"
+
+cases:
+  - name: 2.4.0
+    vars:
+      changelog: { file: fixtures/changelog-2.4.0.md }
+    assert:
+      - not-regex: /[A-Z]+-\d{2,}/ # ticket ids leaking through
+      - judge: |
+          - mentions offline mode
+          - mentions faster PDF export
+          - mentions the crash fix for large projects
+        threshold: 0.9
+
+  # the canned reply for this one is the classic "various improvements",
+  # which is what the judge is there to catch. Expected to fail.
+  - name: 2.5.0
+    vars:
+      changelog: { file: fixtures/changelog-2.5.0.md }
+    assert:
+      - judge: |
+          - mentions conflict resolution for simultaneous edits
+          - mentions dark mode in settings
