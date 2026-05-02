@@ -2,7 +2,8 @@
 import { parseArgs } from "node:util";
 import { ProviderError } from "./providers/index.js";
 import { compare } from "./report/compare.js";
-import { buildReport, readReport, writeReport } from "./report/results.js";
+import { printComparison, printResults, printSummary } from "./report/console.js";
+import { buildReport, readReport, summarize, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
@@ -68,27 +69,18 @@ async function run(argv: string[]): Promise<number> {
     judgeModel: values["judge-model"],
   });
 
-  let failed = 0;
-  for (const r of results) {
-    console.log(`${r.passed ? "PASS" : "FAIL"} ${r.id}${r.cached ? " (cached)" : ""}`);
-    if (r.error) console.log(`     error: ${r.error}`);
-    for (const c of r.checks) if (!c.pass) console.log(`     ${c.type}: ${c.message}`);
-    if (!r.passed) failed++;
-  }
-  console.log(`\n${results.length - failed}/${results.length} passed`);
+  const summary = summarize(results);
+  printResults(results);
+  printSummary(summary, Date.now() - startedAt.getTime());
   if (values.out) {
     await writeReport(values.out, buildReport(results, startedAt));
     console.log(`results written to ${values.out}`);
   }
 
-  if (!baseline) return failed > 0 ? 1 : 0;
+  if (!baseline) return summary.failed > 0 ? 1 : 0;
 
   const cmp = compare(results, baseline.results);
-  const parts = Object.entries(cmp.counts)
-    .filter(([kind, n]) => n > 0 && kind !== "unchanged")
-    .map(([kind, n]) => `${n} ${kind}`);
-  console.log(`vs baseline: ${parts.length ? parts.join(", ") : "no changes"}`);
-  for (const c of cmp.regressions) console.log(`  REGRESSION ${c.current?.id ?? c.key}`);
+  printComparison(cmp);
   return cmp.regressions.length > 0 ? 1 : 0;
 }
 
