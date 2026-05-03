@@ -11,9 +11,11 @@ import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
 import { VERSION } from "./version.js";
 
-const USAGE = `usage: prompt-regression run [options] <suite.yaml...>
+const USAGE = `usage:
+  prompt-regression run [options] <suite.yaml...>
+  prompt-regression report <results.json> [--baseline <file.json>] --html <file.html>
 
-options:
+run options:
   --provider <id>            use this provider for every suite (mock, openai)
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
@@ -25,7 +27,7 @@ options:
   -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
   --html <file.html>         write an HTML report
   -v, --version              print the version
-  -h, --help        show this help`;
+  -h, --help                 show this help`;
 
 async function run(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -92,6 +94,29 @@ async function run(argv: string[]): Promise<number> {
   return cmp.regressions.length > 0 ? 1 : 0;
 }
 
+async function report(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      baseline: { type: "string", short: "b" },
+      html: { type: "string" },
+    },
+  });
+  if (positionals.length !== 1 || !values.html) {
+    console.error(USAGE);
+    return 2;
+  }
+  const current = await readReport(positionals[0]!);
+  const baseline = values.baseline ? await readReport(values.baseline) : undefined;
+  const cmp = baseline ? compare(current.results, baseline.results) : undefined;
+  printSummary(current.summary, current.durationMs);
+  if (cmp) printComparison(cmp);
+  await writeFile(values.html, renderHtml(current, { comparison: cmp }));
+  console.log(`report written to ${values.html}`);
+  return 0;
+}
+
 async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === "-h" || cmd === "--help") {
@@ -103,6 +128,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === "run") return run(rest);
+  if (cmd === "report") return report(rest);
   console.error(`unknown command: ${cmd}`);
   console.error(USAGE);
   return 2;
