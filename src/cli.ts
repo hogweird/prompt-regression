@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { ProviderError } from "./providers/index.js";
 import { compare } from "./report/compare.js";
 import { printComparison, printResults, printSummary } from "./report/console.js";
+import { renderHtml } from "./report/html.js";
 import { buildReport, readReport, summarize, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
@@ -21,6 +23,7 @@ options:
   -j, --concurrency <n>      requests in flight (default 4)
   -o, --out <file.json>      write results as JSON
   -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
+  --html <file.html>         write an HTML report
   -v, --version              print the version
   -h, --help        show this help`;
 
@@ -38,6 +41,7 @@ async function run(argv: string[]): Promise<number> {
       concurrency: { type: "string", short: "j" },
       out: { type: "string", short: "o" },
       baseline: { type: "string", short: "b" },
+      html: { type: "string" },
     },
   });
   const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -72,14 +76,18 @@ async function run(argv: string[]): Promise<number> {
   const summary = summarize(results);
   printResults(results);
   printSummary(summary, Date.now() - startedAt.getTime());
+  const report = buildReport(results, startedAt);
   if (values.out) {
-    await writeReport(values.out, buildReport(results, startedAt));
+    await writeReport(values.out, report);
     console.log(`results written to ${values.out}`);
   }
+  const cmp = baseline ? compare(results, baseline.results) : undefined;
+  if (values.html) {
+    await writeFile(values.html, renderHtml(report, { comparison: cmp }));
+    console.log(`report written to ${values.html}`);
+  }
 
-  if (!baseline) return summary.failed > 0 ? 1 : 0;
-
-  const cmp = compare(results, baseline.results);
+  if (!cmp) return summary.failed > 0 ? 1 : 0;
   printComparison(cmp);
   return cmp.regressions.length > 0 ? 1 : 0;
 }
