@@ -1,5 +1,6 @@
 import type { TestResult } from "../runner.js";
 import type { Change, Comparison } from "./compare.js";
+import { diffLines } from "./diff.js";
 import type { RunReport } from "./results.js";
 
 export interface HtmlOptions {
@@ -26,12 +27,28 @@ details.fail { border-left: 4px solid #c62828; } details.pass { border-left: 4px
 summary { cursor: pointer; }
 pre { white-space: pre-wrap; word-break: break-word; background: #f4f4f4; padding: 8px; border-radius: 4px; margin: 4px 0; }
 .outputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.diff span { display: block; } .diff .del { background: #ffe5e5; } .diff .ins { background: #e3f7e6; }
+.diff .del::before { content: "- "; } .diff .ins::before { content: "+ "; } .diff .eq::before { content: "  "; }
+.same { color: #888; font-style: italic; }
 .checks li.pass::marker { content: "✓ "; color: #2e9d4f; } .checks li.fail::marker { content: "✗ "; color: #c62828; }
 footer { color: #888; font-size: 12px; }
 `;
 
 function anchor(r: TestResult, i: number): string {
   return `r${i}-${r.key.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
+}
+
+function renderDiff(before: string, after: string): string {
+  const lines = diffLines(before, after)
+    .map((d) => `<span class="${d.op}">${escapeHtml(d.text)}</span>`)
+    .join("");
+  return `<pre class="diff">${lines}</pre>`;
+}
+
+function baselineBlock(r: TestResult, baseline: TestResult | undefined): string {
+  if (!baseline) return "";
+  if (baseline.output === r.output) return `<div><h4>baseline</h4><p class="same">same output as baseline</p></div>`;
+  return `<div><h4>diff vs baseline</h4>${renderDiff(baseline.output, r.output)}</div>`;
 }
 
 function resultDetails(r: TestResult, i: number, change: Change | undefined): string {
@@ -45,7 +62,7 @@ ${r.error ? `<p class="error">error: ${escapeHtml(r.error)}</p>` : ""}
 ${checks ? `<ul class="checks">${checks}</ul>` : ""}
 <div class="outputs">
   <div><h4>output</h4><pre>${escapeHtml(r.output)}</pre></div>
-  ${baseline ? `<div><h4>baseline</h4><pre>${escapeHtml(baseline.output)}</pre></div>` : ""}
+  ${baselineBlock(r, baseline)}
 </div>
 </details>`;
 }
