@@ -42,8 +42,7 @@ describe("renderHtml", () => {
     const after = result({ output: "line one\nline 2" });
     const html = renderHtml(buildReport([after], new Date()), { comparison: compare([after], [before]) });
     expect(html).toContain("diff vs baseline");
-    expect(html).toContain('<span class="del">line two</span>');
-    expect(html).toContain('<span class="ins">line 2</span>');
+    expect(html).toContain("line one\nline <del>two</del><ins>2</ins>");
   });
 
   it("says so when the output did not move", () => {

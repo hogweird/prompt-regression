@@ -1,6 +1,6 @@
 import type { TestResult } from "../runner.js";
 import type { Change, Comparison } from "./compare.js";
-import { diffLines } from "./diff.js";
+import { diffLines, diffWords } from "./diff.js";
 import type { RunReport } from "./results.js";
 
 export interface HtmlOptions {
@@ -29,6 +29,7 @@ pre { white-space: pre-wrap; word-break: break-word; background: #f4f4f4; paddin
 .outputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .diff span { display: block; } .diff .del { background: #ffe5e5; } .diff .ins { background: #e3f7e6; }
 .diff .del::before { content: "- "; } .diff .ins::before { content: "+ "; } .diff .eq::before { content: "  "; }
+.words del { background: #ffd0d0; text-decoration: line-through; } .words ins { background: #c8f0cf; text-decoration: none; }
 .same { color: #888; font-style: italic; }
 .checks li.pass::marker { content: "✓ "; color: #2e9d4f; } .checks li.fail::marker { content: "✗ "; color: #c62828; }
 footer { color: #888; font-size: 12px; }
@@ -38,7 +39,15 @@ function anchor(r: TestResult, i: number): string {
   return `r${i}-${r.key.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
 }
 
+const WORD_DIFF_MAX = 3000; // characters; beyond that line diffs read better
+
 function renderDiff(before: string, after: string): string {
+  if (before.length + after.length <= WORD_DIFF_MAX) {
+    const words = diffWords(before, after)
+      .map((d) => (d.op === "eq" ? escapeHtml(d.text) : `<${d.op}>${escapeHtml(d.text)}</${d.op}>`))
+      .join("");
+    return `<pre class="words">${words}</pre>`;
+  }
   const lines = diffLines(before, after)
     .map((d) => `<span class="${d.op}">${escapeHtml(d.text)}</span>`)
     .join("");
