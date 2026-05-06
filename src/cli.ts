@@ -7,6 +7,7 @@ import { printComparison, printResults, printSummary } from "./report/console.js
 import { renderHtml } from "./report/html.js";
 import { buildReport, readReport, summarize, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
+import { expand } from "./suite/expand.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
 import { VERSION } from "./version.js";
@@ -14,6 +15,7 @@ import { VERSION } from "./version.js";
 const USAGE = `usage:
   prompt-regression run [options] <suite.yaml...>
   prompt-regression report <results.json> [--baseline <file.json>] --html <file.html>
+  prompt-regression validate <suite.yaml...>
 
 run options:
   --provider <id>            use this provider for every suite (mock, openai)
@@ -117,6 +119,28 @@ async function report(argv: string[]): Promise<number> {
   return 0;
 }
 
+/** load + render everything without calling a provider */
+async function validate(files: string[]): Promise<number> {
+  if (files.length === 0) {
+    console.error(USAGE);
+    return 2;
+  }
+  let bad = 0;
+  for (const file of files) {
+    try {
+      const suite = await loadSuite(file);
+      const runs = expand(suite).length;
+      console.log(`ok   ${file} (${suite.cases.length} cases, ${runs} runs)`);
+    } catch (err) {
+      if (!(err instanceof SuiteError || err instanceof TemplateError)) throw err;
+      // TemplateError has no file in it
+      console.log(`FAIL ${err instanceof SuiteError ? err.message : `${file}: ${err.message}`}`);
+      bad++;
+    }
+  }
+  return bad > 0 ? 1 : 0;
+}
+
 async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === "-h" || cmd === "--help") {
@@ -129,6 +153,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (cmd === "run") return run(rest);
   if (cmd === "report") return report(rest);
+  if (cmd === "validate") return validate(rest);
   console.error(`unknown command: ${cmd}`);
   console.error(USAGE);
   return 2;
