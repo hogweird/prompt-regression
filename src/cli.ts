@@ -8,14 +8,15 @@ import { renderHtml } from "./report/html.js";
 import { buildReport, readReport, summarize, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { expand } from "./suite/expand.js";
+import { findSuites } from "./suite/find.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
 import { TemplateError } from "./suite/template.js";
 import { VERSION } from "./version.js";
 
 const USAGE = `usage:
-  prompt-regression run [options] <suite.yaml...>
+  prompt-regression run [options] <suite.yaml|dir...>
   prompt-regression report <results.json> [--baseline <file.json>] --html <file.html>
-  prompt-regression validate <suite.yaml...>
+  prompt-regression validate <suite.yaml|dir...>
 
 run options:
   --provider <id>            use this provider for every suite (mock, openai)
@@ -66,7 +67,7 @@ async function run(argv: string[]): Promise<number> {
 
   const baseline = values.baseline ? await readReport(values.baseline) : undefined;
   const suites = [];
-  for (const file of positionals) suites.push(await loadSuite(file));
+  for (const file of await findSuites(positionals)) suites.push(await loadSuite(file));
   const startedAt = new Date();
   const results = await runSuites(suites, {
     provider: values.provider,
@@ -126,7 +127,7 @@ async function validate(files: string[]): Promise<number> {
     return 2;
   }
   let bad = 0;
-  for (const file of files) {
+  for (const file of await findSuites(files)) {
     try {
       const suite = await loadSuite(file);
       const runs = expand(suite).length;
@@ -163,9 +164,10 @@ main(process.argv.slice(2)).then(
   (code) => (process.exitCode = code),
   (err: unknown) => {
     const known = [SuiteError, TemplateError, ProviderError].some((E) => err instanceof E);
-    // parseArgs throws TypeErrors with a code for bad flags
-    const badFlag = (err as { code?: string }).code?.startsWith("ERR_PARSE_ARGS");
-    console.error(known || badFlag ? (err as Error).message : err);
+    // parseArgs throws TypeErrors with a code for bad flags; fs errors are user errors too
+    const code = (err as { code?: string }).code ?? "";
+    const expected = code.startsWith("ERR_PARSE_ARGS") || ["ENOENT", "EACCES", "EISDIR"].includes(code);
+    console.error(known || expected ? (err as Error).message : err);
     process.exitCode = 2;
   },
 );
