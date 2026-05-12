@@ -19,6 +19,11 @@ export interface CompletionResponse {
 
 export interface Provider {
   readonly id: string;
+  /**
+   * Goes into the response cache key. Must change whenever the same request
+   * could get a different answer: other endpoint, other canned replies, ...
+   */
+  readonly cacheId: string;
   complete(req: CompletionRequest): Promise<CompletionResponse>;
 }
 

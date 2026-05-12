@@ -22,6 +22,13 @@ describe("MockProvider", () => {
     expect((await p.complete(user("hello"))).text).toBe("dunno");
   });
 
+  it("cacheId follows the canned replies", () => {
+    const a = new MockProvider({ responses: [{ match: "x", reply: "1" }] });
+    const b = new MockProvider({ responses: [{ match: "x", reply: "2" }] });
+    expect(a.cacheId).not.toBe(b.cacheId);
+    expect(a.cacheId).toBe(new MockProvider({ responses: [{ reply: "1", match: "x" }] }).cacheId);
+  });
+
   it("reports rough token usage", async () => {
     const res = await new MockProvider().complete(user("one two three"));
     expect(res.usage).toEqual({ promptTokens: 3, completionTokens: 3 });

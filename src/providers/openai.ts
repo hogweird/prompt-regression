@@ -20,6 +20,7 @@ interface ChatCompletion {
  */
 export class OpenAICompatibleProvider implements Provider {
   readonly id = "openai";
+  readonly cacheId: string;
   private readonly baseUrl: string;
   private readonly apiKey: string | undefined;
   private readonly timeoutMs: number;
@@ -33,6 +34,7 @@ export class OpenAICompatibleProvider implements Provider {
       throw new ProviderError("openai provider: set OPENAI_BASE_URL (e.g. http://localhost:8080/v1)");
     }
     this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.cacheId = `openai:${this.baseUrl}`;
     this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY;
     this.timeoutMs = options.timeoutMs ?? 60_000;
   }

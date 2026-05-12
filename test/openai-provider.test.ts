@@ -44,6 +44,11 @@ describe("OpenAICompatibleProvider", () => {
     await expect(p.complete({ model: "m", messages: [] })).rejects.toBeInstanceOf(ProviderError);
   });
 
+  it("cacheId includes the endpoint", () => {
+    const f = fakeFetch(200, ok);
+    expect(new OpenAICompatibleProvider({ baseUrl: "http://a/v1/" }, f).cacheId).toBe("openai:http://a/v1");
+  });
+
   it("needs a base url", () => {
     vi.stubEnv("OPENAI_BASE_URL", "");
     expect(() => new OpenAICompatibleProvider()).toThrow(/OPENAI_BASE_URL/);

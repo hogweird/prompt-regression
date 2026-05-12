@@ -1,3 +1,4 @@
+import { sha256, stableStringify } from "../cache/hash.js";
 import { looksLikeRegex, parseRegex } from "../regex.js";
 import type { Message } from "../suite/types.js";
 import type { CompletionRequest, CompletionResponse, Provider } from "./types.js";
@@ -88,8 +89,11 @@ function countTokens(text: string): number {
  */
 export class MockProvider implements Provider {
   readonly id = "mock";
+  readonly cacheId: string;
 
-  constructor(private readonly options: MockOptions = {}) {}
+  constructor(private readonly options: MockOptions = {}) {
+    this.cacheId = `mock:${sha256(stableStringify(options)).slice(0, 16)}`;
+  }
 
   async complete(req: CompletionRequest): Promise<CompletionResponse> {
     const input = lastUser(req.messages);
