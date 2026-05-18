@@ -23,6 +23,7 @@ run options:
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
   --judge-model <name>       model for judge assertions when the suite doesn't set one
+  -f, --filter <text|/re/>   only run tests whose id matches
   --no-cache                 always call the provider, don't read or write the cache
   --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
   -j, --concurrency <n>      requests in flight (default 4)
@@ -41,6 +42,7 @@ async function run(argv: string[]): Promise<number> {
       models: { type: "string", short: "m" },
       temperatures: { type: "string", short: "t" },
       "judge-model": { type: "string" },
+      filter: { type: "string", short: "f" },
       "no-cache": { type: "boolean" },
       "cache-dir": { type: "string" },
       concurrency: { type: "string", short: "j" },
@@ -76,7 +78,12 @@ async function run(argv: string[]): Promise<number> {
     cacheDir: values["no-cache"] ? null : values["cache-dir"],
     concurrency,
     judgeModel: values["judge-model"],
+    filter: values.filter,
   });
+  if (results.length === 0) {
+    console.error(values.filter ? `nothing matches --filter ${values.filter}` : "no tests found");
+    return 2;
+  }
 
   const summary = summarize(results);
   printResults(results);

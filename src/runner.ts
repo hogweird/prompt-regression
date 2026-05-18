@@ -1,6 +1,7 @@
 import { ResponseCache } from "./cache/cache.js";
 import { runCheck, type CheckContext, type CheckResult } from "./checks.js";
 import { mapPool } from "./pool.js";
+import { looksLikeRegex, parseRegex } from "./regex.js";
 import { createProvider, type CompletionRequest, type CompletionResponse, type Provider } from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
 import type { Suite } from "./suite/types.js";
@@ -30,6 +31,8 @@ export interface RunOptions extends MatrixOverrides {
   concurrency?: number;
   /** judge model when neither the assertion nor the suite names one */
   judgeModel?: string;
+  /** only run instances whose id matches (substring or /regex/) */
+  filter?: string;
 }
 
 interface Job {
@@ -94,7 +97,18 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
   }
 }
 
+function matcher(filter: string | undefined): (id: string) => boolean {
+  if (!filter) return () => true;
+  if (looksLikeRegex(filter)) {
+    const re = parseRegex(filter);
+    return (id) => re.test(id);
+  }
+  const needle = filter.toLowerCase();
+  return (id) => id.toLowerCase().includes(needle);
+}
+
 export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise<TestResult[]> {
+  const keep = matcher(opts.filter);
   const cache = opts.cacheDir === null ? null : new ResponseCache(opts.cacheDir);
   // providers are created up front so config errors surface before anything runs
   const jobs: Job[] = [];
@@ -107,7 +121,7 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
       const req = { model: judgeModel, messages: [{ role: "user" as const, content: prompt }], temperature: 0 };
       return (await complete(judgeProvider, cache, req)).res.text;
     };
-    for (const t of expand(suite, opts)) jobs.push({ provider, judge, t });
+    for (const t of expand(suite, opts)) if (keep(t.id)) jobs.push({ provider, judge, t });
   }
   return mapPool(jobs, opts.concurrency ?? 4, (job) => runOne(cache, job));
 }
