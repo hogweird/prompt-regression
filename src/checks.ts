@@ -98,11 +98,8 @@ function parseJson(output: string): { ok: true; value: unknown } | { ok: false; 
 export async function runCheck(spec: CheckSpec, output: string, ctx: CheckContext): Promise<CheckResult> {
   const result = spec.type === "judge" ? await judge(spec, output, ctx) : evaluate(spec, output);
   if (!spec.negate) return result;
-  return {
-    type: `not-${spec.type}`,
-    pass: !result.pass,
-    message: result.pass ? `should not have: ${result.message}` : result.message,
-  };
+  // "not-contains: contains "x"" already says what went wrong
+  return { type: `not-${spec.type}`, pass: !result.pass, message: result.message };
 }
 
 async function judge(spec: CheckSpec, output: string, ctx: CheckContext): Promise<CheckResult> {
