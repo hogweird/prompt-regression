@@ -6,7 +6,14 @@ import type { CompletionRequest, CompletionResponse, Provider } from "./types.js
 export interface MockRule {
   /** substring (case-insensitive) or /regex/ matched against the last user message */
   match: string;
-  reply: string;
+  reply?: string;
+  /**
+   * Alternatives for fake sampling: temperature 0 always gets the first one,
+   * anything above picks one by hashing the request. Same request, same pick,
+   * so runs stay reproducible while a matrix over temperatures still shows
+   * different answers.
+   */
+  replies?: string[];
   /** only apply the rule for this model */
   model?: string;
 }
@@ -78,6 +85,13 @@ export function heuristicJudge(prompt: string): string | undefined {
   return JSON.stringify({ score, reason });
 }
 
+function pick(rule: MockRule, req: CompletionRequest): string {
+  const options = rule.replies?.length ? rule.replies : [rule.reply ?? ""];
+  if (!req.temperature || options.length === 1) return options[0]!;
+  const h = sha256(stableStringify({ model: req.model, t: req.temperature, messages: req.messages }));
+  return options[parseInt(h.slice(0, 8), 16) % options.length]!;
+}
+
 function countTokens(text: string): number {
   // close enough for a fake
   return text.split(/\s+/).filter(Boolean).length;
@@ -104,7 +118,7 @@ export class MockProvider implements Provider {
     for (const rule of this.options.responses ?? []) {
       if (isJudge ? rule.model !== req.model : rule.model && rule.model !== req.model) continue;
       if (matches(rule.match, input)) {
-        text = rule.reply;
+        text = pick(rule, req);
         break;
       }
     }

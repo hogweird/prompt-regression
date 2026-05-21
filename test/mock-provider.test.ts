@@ -22,6 +22,17 @@ describe("MockProvider", () => {
     expect((await p.complete(user("hello"))).text).toBe("dunno");
   });
 
+  it("fake sampling: t=0 is stable, t>0 spreads over replies deterministically", async () => {
+    const p = new MockProvider({ responses: [{ match: "q", replies: ["a", "b", "c"] }] });
+    const ask = async (model: string, temperature: number) =>
+      (await p.complete({ ...user(`q ${model}`), model, temperature })).text;
+
+    for (const m of ["m1", "m2", "m3"]) expect(await ask(m, 0)).toBe("a");
+    const hot = await Promise.all(Array.from({ length: 12 }, (_, i) => ask(`m${i}`, 0.9)));
+    expect(new Set(hot).size).toBeGreaterThan(1);
+    expect(await ask("m5", 0.9)).toBe(hot[5]);
+  });
+
   it("cacheId follows the canned replies", () => {
     const a = new MockProvider({ responses: [{ match: "x", reply: "1" }] });
     const b = new MockProvider({ responses: [{ match: "x", reply: "2" }] });
