@@ -29,6 +29,7 @@ const SUITE_KEYS = [
   "vars",
   "fixtures",
   "judge",
+  "assert",
   "cases",
 ];
 const CASE_KEYS = ["name", "vars", "assert", "each"];
@@ -191,6 +192,8 @@ export async function loadSuite(file: string): Promise<Suite> {
     throw new SuiteError(file, "`cases` must be a non-empty list");
   }
 
+  // suite-level assertions run for every case, before the case's own
+  const shared = parseAsserts(file, "", doc.assert);
   const cases: CaseSpec[] = [];
   for (const [i, c] of doc.cases.entries()) {
     const where = `cases[${i}]`;
@@ -200,7 +203,7 @@ export async function loadSuite(file: string): Promise<Suite> {
     const base: CaseSpec = {
       name: typeof c.name === "string" ? c.name : `case ${i + 1}`,
       vars: isMap(c.vars) ? c.vars : {},
-      assert: parseAsserts(file, where, c.assert),
+      assert: [...shared, ...parseAsserts(file, where, c.assert)],
     };
     if (c.each === undefined) cases.push(base);
     else cases.push(...(await eachCases(file, where, base, c.each)));

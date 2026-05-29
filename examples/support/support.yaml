@@ -28,6 +28,11 @@ prompt: |
 vars:
   company: Lumen Hardware
 
+# checked for every case
+assert:
+  - not-contains: as an AI
+  - not-regex: /\bTODO\b/
+
 cases:
   - name: refund request
     vars:

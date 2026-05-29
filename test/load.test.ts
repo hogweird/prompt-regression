@@ -61,6 +61,15 @@ describe("loadSuite", () => {
     expect(s.cases[1]!.vars).toEqual({ lang: "en", q: "2+2", a: "4" });
   });
 
+  it("suite-level assert goes first in every case", async () => {
+    const file = await files({
+      "suite.yaml": "prompt: x\nassert: [{ not-contains: oops }]\ncases:\n  - assert: [{ contains: x }]\n  - {}\n",
+    });
+    const s = await loadSuite(file);
+    expect(s.cases.map((c) => c.assert.map((a) => a.type))).toEqual([["contains", "contains"], ["contains"]]);
+    expect(s.cases[0]!.assert[0]!.negate).toBe(true);
+  });
+
   it("loads json-schema files", async () => {
     const file = await files({
       "suite.yaml": "prompt: x\ncases:\n  - assert: [{ json-schema: schema.json }]\n",

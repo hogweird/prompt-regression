@@ -48,6 +48,7 @@ Every case runs once per model × temperature.
 - A var can also be `{ file: path }`.
 - `each: rows.yaml` on a case expands it into one case per row; the row's
   fields become vars.
+- `assert` at the top level runs for every case (before the case's own).
 
 ## Assertions
 
