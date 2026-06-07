@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { ConfigError, loadConfig } from "./config.js";
 import { ProviderError } from "./providers/index.js";
 import { compare } from "./report/compare.js";
 import { printComparison, printResults, printSummary } from "./report/console.js";
@@ -14,11 +15,12 @@ import { TemplateError } from "./suite/template.js";
 import { VERSION } from "./version.js";
 
 const USAGE = `usage:
-  prompt-regression run [options] <suite.yaml|dir...>
+  prompt-regression run [options] [suite.yaml|dir...]
   prompt-regression report <results.json> [--baseline <file.json>] --html <file.html>
-  prompt-regression validate <suite.yaml|dir...>
+  prompt-regression validate [suite.yaml|dir...]
 
 run options:
+  -c, --config <file>        project config (default: ./prompt-regression.yaml if present)
   --provider <id>            use this provider for every suite (mock, openai)
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
@@ -38,6 +40,7 @@ async function run(argv: string[]): Promise<number> {
     args: argv,
     allowPositionals: true,
     options: {
+      config: { type: "string", short: "c" },
       provider: { type: "string" },
       models: { type: "string", short: "m" },
       temperatures: { type: "string", short: "t" },
@@ -57,7 +60,9 @@ async function run(argv: string[]): Promise<number> {
     console.error(`bad --temperatures: ${values.temperatures}`);
     return 2;
   }
-  if (positionals.length === 0) {
+  const config = await loadConfig(values.config);
+  const paths = positionals.length ? positionals : config.suites;
+  if (paths.length === 0) {
     console.error(USAGE);
     return 2;
   }
@@ -69,15 +74,15 @@ async function run(argv: string[]): Promise<number> {
 
   const baseline = values.baseline ? await readReport(values.baseline) : undefined;
   const suites = [];
-  for (const file of await findSuites(positionals)) suites.push(await loadSuite(file));
+  for (const file of await findSuites(paths)) suites.push(await loadSuite(file));
   const startedAt = new Date();
   const results = await runSuites(suites, {
     provider: values.provider,
     models,
     temperatures,
-    cacheDir: values["no-cache"] ? null : values["cache-dir"],
-    concurrency,
-    judgeModel: values["judge-model"],
+    cacheDir: values["no-cache"] ? null : (values["cache-dir"] ?? config.cacheDir),
+    concurrency: concurrency ?? config.concurrency,
+    judgeModel: values["judge-model"] ?? config.judge.model,
     filter: values.filter,
   });
   if (results.length === 0) {
@@ -128,13 +133,20 @@ async function report(argv: string[]): Promise<number> {
 }
 
 /** load + render everything without calling a provider */
-async function validate(files: string[]): Promise<number> {
-  if (files.length === 0) {
+async function validate(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { config: { type: "string", short: "c" } },
+  });
+  const config = await loadConfig(values.config);
+  const paths = positionals.length ? positionals : config.suites;
+  if (paths.length === 0) {
     console.error(USAGE);
     return 2;
   }
   let bad = 0;
-  for (const file of await findSuites(files)) {
+  for (const file of await findSuites(paths)) {
     try {
       const suite = await loadSuite(file);
       const runs = expand(suite).length;
@@ -170,7 +182,7 @@ async function main(argv: string[]): Promise<number> {
 main(process.argv.slice(2)).then(
   (code) => (process.exitCode = code),
   (err: unknown) => {
-    const known = [SuiteError, TemplateError, ProviderError].some((E) => err instanceof E);
+    const known = [SuiteError, TemplateError, ProviderError, ConfigError].some((E) => err instanceof E);
     // parseArgs throws TypeErrors with a code for bad flags; fs errors are user errors too
     const code = (err as { code?: string }).code ?? "";
     const expected = code.startsWith("ERR_PARSE_ARGS") || ["ENOENT", "EACCES", "EISDIR"].includes(code);
