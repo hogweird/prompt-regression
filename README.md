@@ -83,6 +83,21 @@ suite's `judge: { model, provider }`, then `--judge-model`.
 - `openai`: any OpenAI-compatible `/chat/completions` endpoint. Configured by
   `OPENAI_BASE_URL` and `OPENAI_API_KEY` (see `.env.example`).
 
+More than one endpoint? Name them in `prompt-regression.yaml` and use the
+name as `provider:` in suites (or `--provider`):
+
+```yaml
+suites: [prompts]
+providers:
+  local:
+    type: openai
+    baseUrl: http://localhost:8080/v1
+    apiKeyEnv: LOCAL_LLM_KEY   # keys only ever come from the environment
+judge:
+  provider: local
+  model: some-bigger-model
+```
+
 ## Running
 
 ```

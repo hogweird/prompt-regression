@@ -1,0 +1,21 @@
+# Project config. Paths are relative to this file.
+#   prompt-regression run -c examples/prompt-regression.yaml
+suites:
+  - support
+  - extraction
+  - judge
+  - matrix
+cacheDir: ../.prompt-regression/cache
+concurrency: 4
+
+providers:
+  # A real endpoint, for `--provider local`. The examples never use it.
+  # Anything OpenAI-compatible: vLLM, llama.cpp server, Ollama, a hosted API.
+  local:
+    type: openai
+    baseUrl: http://localhost:8080/v1
+    apiKeyEnv: LOCAL_LLM_KEY
+    timeoutMs: 30000
+
+judge:
+  model: mock-judge

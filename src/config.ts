@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import { providerTypes, type ProviderRegistry } from "./providers/index.js";
 
 export interface ProjectConfig {
   /** where it was loaded from, undefined when there is no config file */
@@ -9,14 +10,16 @@ export interface ProjectConfig {
   suites: string[];
   cacheDir?: string;
   concurrency?: number;
-  judge: { model?: string };
+  providers: ProviderRegistry;
+  /** provider is a name: built-in or from `providers` */
+  judge: { model?: string; provider?: string };
 }
 
 export const CONFIG_NAMES = ["prompt-regression.yaml", "prompt-regression.yml"];
 
 export class ConfigError extends Error {}
 
-const KEYS = ["suites", "cacheDir", "concurrency", "judge"];
+const KEYS = ["suites", "cacheDir", "concurrency", "providers", "judge"];
 
 async function readIfExists(file: string): Promise<string | undefined> {
   try {
@@ -48,7 +51,7 @@ export async function loadConfig(explicit?: string, cwd = process.cwd()): Promis
       }
     }
   }
-  if (file === undefined || text === undefined) return { suites: [], judge: {} };
+  if (file === undefined || text === undefined) return { suites: [], providers: {}, judge: {} };
 
   const fail = (msg: string): never => {
     throw new ConfigError(`${path.relative(cwd, file) || file}: ${msg}`);
@@ -67,14 +70,30 @@ export async function loadConfig(explicit?: string, cwd = process.cwd()): Promis
   if (raw.concurrency !== undefined && !(Number.isInteger(raw.concurrency) && (raw.concurrency as number) > 0)) {
     fail("concurrency must be a positive integer");
   }
+  const providers: ProviderRegistry = {};
+  const rawProviders = raw.providers ?? {};
+  if (typeof rawProviders !== "object" || Array.isArray(rawProviders)) fail("providers must be a mapping");
+  for (const [name, p] of Object.entries(rawProviders as Record<string, unknown>)) {
+    if (typeof p !== "object" || p === null || Array.isArray(p)) fail(`providers.${name} must be a mapping`);
+    const entry = p as Record<string, unknown>;
+    if (typeof entry.type !== "string" || !providerTypes.includes(entry.type)) {
+      fail(`providers.${name}.type must be one of: ${providerTypes.join(", ")}`);
+    }
+    // config files end up in git; keys don't belong there
+    if ("apiKey" in entry) fail(`providers.${name}: put the key in an env var and set apiKeyEnv instead of apiKey`);
+    providers[name] = entry as ProviderRegistry[string];
+  }
+
   const judge = (raw.judge ?? {}) as Record<string, unknown>;
   if (judge.model !== undefined && typeof judge.model !== "string") fail("judge.model must be a string");
+  if (judge.provider !== undefined && typeof judge.provider !== "string") fail("judge.provider must be a name");
 
   return {
     file,
     suites: (suites as string[]).map(rel),
     cacheDir: raw.cacheDir === undefined ? undefined : rel(raw.cacheDir as string),
     concurrency: raw.concurrency as number | undefined,
-    judge: { model: judge.model as string | undefined },
+    providers,
+    judge: { model: judge.model as string | undefined, provider: judge.provider as string | undefined },
   };
 }

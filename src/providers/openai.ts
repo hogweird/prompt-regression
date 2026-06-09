@@ -4,8 +4,12 @@ import { ProviderError } from "./types.js";
 export interface OpenAIOptions {
   /** e.g. http://localhost:8080/v1 — defaults to $OPENAI_BASE_URL */
   baseUrl?: string;
-  /** defaults to $OPENAI_API_KEY; optional, local servers usually don't care */
+  /** name of the env var holding the key (default OPENAI_API_KEY) */
+  apiKeyEnv?: string;
+  /** for tests; config files can't set this, keys belong in the environment */
   apiKey?: string;
+  /** extra request headers */
+  headers?: Record<string, string>;
   timeoutMs?: number;
 }
 
@@ -23,6 +27,7 @@ export class OpenAICompatibleProvider implements Provider {
   readonly cacheId: string;
   private readonly baseUrl: string;
   private readonly apiKey: string | undefined;
+  private readonly headers: Record<string, string>;
   private readonly timeoutMs: number;
 
   constructor(
@@ -35,12 +40,13 @@ export class OpenAICompatibleProvider implements Provider {
     }
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.cacheId = `openai:${this.baseUrl}`;
-    this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY;
+    this.apiKey = options.apiKey ?? process.env[options.apiKeyEnv ?? "OPENAI_API_KEY"];
+    this.headers = options.headers ?? {};
     this.timeoutMs = options.timeoutMs ?? 60_000;
   }
 
   async complete(req: CompletionRequest): Promise<CompletionResponse> {
-    const headers: Record<string, string> = { "content-type": "application/json" };
+    const headers: Record<string, string> = { ...this.headers, "content-type": "application/json" };
     if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
 
     const body = {

@@ -2,7 +2,13 @@ import { ResponseCache } from "./cache/cache.js";
 import { runCheck, type CheckContext, type CheckResult } from "./checks.js";
 import { mapPool } from "./pool.js";
 import { looksLikeRegex, parseRegex } from "./regex.js";
-import { createProvider, type CompletionRequest, type CompletionResponse, type Provider } from "./providers/index.js";
+import {
+  createProvider,
+  type CompletionRequest,
+  type CompletionResponse,
+  type Provider,
+  type ProviderRegistry,
+} from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
 import type { Suite } from "./suite/types.js";
 
@@ -31,6 +37,10 @@ export interface RunOptions extends MatrixOverrides {
   concurrency?: number;
   /** judge model when neither the assertion nor the suite names one */
   judgeModel?: string;
+  /** judge provider name when the suite doesn't set one (default: the suite's provider) */
+  judgeProvider?: string;
+  /** named providers from the project config */
+  providers?: ProviderRegistry;
   /** only run instances whose id matches (substring or /regex/) */
   filter?: string;
 }
@@ -113,8 +123,10 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
   // providers are created up front so config errors surface before anything runs
   const jobs: Job[] = [];
   for (const suite of suites) {
-    const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider);
-    const judgeProvider = suite.judge.provider ? createProvider(suite.judge.provider) : provider;
+    const registry = opts.providers ?? {};
+    const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider, registry);
+    const judgeSpec = suite.judge.provider ?? (opts.judgeProvider ? { id: opts.judgeProvider, options: {} } : undefined);
+    const judgeProvider = judgeSpec ? createProvider(judgeSpec, registry) : provider;
     const judge = async (prompt: string, model?: string) => {
       const judgeModel = model ?? suite.judge.model ?? opts.judgeModel;
       if (!judgeModel) throw new Error("judge assertion needs a model: set judge.model in the suite or --judge-model");

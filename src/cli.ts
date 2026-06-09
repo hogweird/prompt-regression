@@ -83,6 +83,8 @@ async function run(argv: string[]): Promise<number> {
     cacheDir: values["no-cache"] ? null : (values["cache-dir"] ?? config.cacheDir),
     concurrency: concurrency ?? config.concurrency,
     judgeModel: values["judge-model"] ?? config.judge.model,
+    judgeProvider: config.judge.provider,
+    providers: config.providers,
     filter: values.filter,
   });
   if (results.length === 0) {

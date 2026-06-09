@@ -15,7 +15,7 @@ async function dirWith(files: Record<string, string>): Promise<string> {
 
 describe("loadConfig", () => {
   it("is empty without a config file", async () => {
-    expect(await loadConfig(undefined, await dirWith({}))).toEqual({ suites: [], judge: {} });
+    expect(await loadConfig(undefined, await dirWith({}))).toEqual({ suites: [], providers: {}, judge: {} });
   });
 
   it("finds prompt-regression.yaml and resolves paths against it", async () => {
@@ -29,8 +29,23 @@ describe("loadConfig", () => {
     expect((await loadConfig("ci/pr.yaml", nested)).suites).toEqual(["prompts"]);
   });
 
+  it("reads named providers", async () => {
+    const dir = await dirWith({
+      "prompt-regression.yaml": [
+        "providers:",
+        "  local: { type: openai, baseUrl: 'http://localhost:8080/v1', apiKeyEnv: LOCAL_KEY }",
+        "judge: { provider: local, model: grader }",
+      ].join("\n"),
+    });
+    const cfg = await loadConfig(undefined, dir);
+    expect(cfg.providers.local).toEqual({ type: "openai", baseUrl: "http://localhost:8080/v1", apiKeyEnv: "LOCAL_KEY" });
+    expect(cfg.judge).toEqual({ provider: "local", model: "grader" });
+  });
+
   it.each([
     ["bogus: 1\n", /unknown key `bogus`/],
+    ["providers:\n  x: { type: telepathy }\n", /providers.x.type must be one of/],
+    ["providers:\n  x: { type: openai, apiKey: sk-123 }\n", /apiKeyEnv/],
     ["concurrency: 0\n", /positive integer/],
     ["- a\n", /expected a mapping/],
   ])("rejects %j", async (yaml, msg) => {
