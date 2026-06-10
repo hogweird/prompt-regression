@@ -61,8 +61,8 @@ function baselineBlock(r: TestResult, baseline: TestResult | undefined): string 
 }
 
 function resultDetails(r: TestResult, i: number, change: Change | undefined): string {
-  const checks = r.checks
-    .map((c) => `<li class="${c.pass ? "pass" : "fail"}"><b>${escapeHtml(c.type)}</b> ${escapeHtml(c.message)}</li>`)
+  const checks = r.assertions
+    .map((a) => `<li class="${a.pass ? "pass" : "fail"}"><b>${escapeHtml(a.type)}</b> ${escapeHtml(a.message)}</li>`)
     .join("");
   const baseline = change?.baseline;
   return `<details id="${anchor(r, i)}" class="${r.passed ? "pass" : "fail"}"${r.passed ? "" : " open"}>

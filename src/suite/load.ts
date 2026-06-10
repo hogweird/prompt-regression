@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import { parseCheck, type CheckSpec } from "../checks.js";
+import { parseAssertion, type AssertionSpec } from "../assertions/index.js";
 import type { CaseSpec, JudgeSpec, ProviderSpec, Suite, Vars } from "./types.js";
 
 export class SuiteError extends Error {
@@ -45,12 +45,12 @@ function checkKeys(file: string, where: string, obj: Record<string, unknown>, al
   }
 }
 
-function parseAsserts(file: string, where: string, raw: unknown): CheckSpec[] {
+function parseAsserts(file: string, where: string, raw: unknown): AssertionSpec[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) throw new SuiteError(file, at(where, "assert must be a list"));
   return raw.map((a, i) => {
     try {
-      return parseCheck(a);
+      return parseAssertion(a);
     } catch (err) {
       throw new SuiteError(file, at(`${where}.assert[${i}]`, (err as Error).message));
     }

@@ -1,4 +1,4 @@
-import type { CheckSpec } from "../checks.js";
+import type { AssertionSpec } from "../assertions/index.js";
 
 export type Role = "system" | "user" | "assistant";
 
@@ -12,7 +12,7 @@ export type Vars = Record<string, unknown>;
 export interface CaseSpec {
   name: string;
   vars: Vars;
-  assert: CheckSpec[];
+  assert: AssertionSpec[];
 }
 
 export interface ProviderSpec {

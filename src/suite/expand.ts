@@ -1,4 +1,4 @@
-import type { CheckSpec } from "../checks.js";
+import type { AssertionSpec } from "../assertions/index.js";
 import { render } from "./template.js";
 import type { Message, Suite } from "./types.js";
 
@@ -12,7 +12,7 @@ export interface TestInstance {
   model: string;
   temperature: number;
   messages: Message[];
-  assert: CheckSpec[];
+  assert: AssertionSpec[];
 }
 
 export interface MatrixOverrides {
@@ -21,7 +21,7 @@ export interface MatrixOverrides {
 }
 
 /** string values in assertions can use vars too: `contains: "{{expected}}"` */
-function renderAssert(specs: CheckSpec[], vars: Record<string, unknown>): CheckSpec[] {
+function renderAssert(specs: AssertionSpec[], vars: Record<string, unknown>): AssertionSpec[] {
   return specs.map((spec) => {
     if (typeof spec.value === "string") return { ...spec, value: render(spec.value, vars) };
     if (Array.isArray(spec.value) && spec.value.every((v) => typeof v === "string")) {

@@ -1,5 +1,5 @@
 import { ResponseCache } from "./cache/cache.js";
-import { runCheck, type CheckContext, type CheckResult } from "./checks.js";
+import { runAssertion, type AssertionContext, type AssertionResult } from "./assertions/index.js";
 import { mapPool } from "./pool.js";
 import { looksLikeRegex, parseRegex } from "./regex.js";
 import {
@@ -22,7 +22,7 @@ export interface TestResult {
   temperature: number;
   output: string;
   passed: boolean;
-  checks: CheckResult[];
+  assertions: AssertionResult[];
   error?: string;
   latencyMs: number;
   cached: boolean;
@@ -47,7 +47,7 @@ export interface RunOptions extends MatrixOverrides {
 
 interface Job {
   provider: Provider;
-  judge: CheckContext["judge"];
+  judge: AssertionContext["judge"];
   t: TestInstance;
 }
 
@@ -83,14 +83,14 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
   try {
     const req = { model: t.model, messages: t.messages, temperature: t.temperature };
     const { res, cached } = await complete(provider, cache, req);
-    const ctx: CheckContext = { input: lastUser(t), judge };
-    const checks: CheckResult[] = [];
-    for (const a of t.assert) checks.push(await runCheck(a, res.text, ctx));
+    const ctx: AssertionContext = { input: lastUser(t), judge };
+    const assertions: AssertionResult[] = [];
+    for (const a of t.assert) assertions.push(await runAssertion(a, res.text, ctx));
     return {
       ...base,
       output: res.text,
-      passed: checks.every((c) => c.pass),
-      checks,
+      passed: assertions.every((a) => a.pass),
+      assertions,
       latencyMs: Math.round(performance.now() - started),
       cached,
     };
@@ -99,7 +99,7 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
       ...base,
       output: "",
       passed: false,
-      checks: [],
+      assertions: [],
       error: (err as Error).message,
       latencyMs: Math.round(performance.now() - started),
       cached: false,

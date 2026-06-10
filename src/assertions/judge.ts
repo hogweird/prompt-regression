@@ -1,4 +1,5 @@
-import { stripFences } from "./checks.js";
+import { stripFences } from "./json.js";
+import type { AssertionContext, AssertionResult, AssertionSpec } from "./types.js";
 
 export interface Verdict {
   score: number;
@@ -37,4 +38,23 @@ export function parseVerdict(text: string): Verdict {
   if (score > 1 && score <= 10) score /= 10;
   score = Math.min(1, Math.max(0, score));
   return { score, reason: typeof data.reason === "string" ? data.reason : "" };
+}
+
+export async function judge(spec: AssertionSpec, output: string, ctx: AssertionContext): Promise<AssertionResult> {
+  const rubric = typeof spec.options.rubric === "string" ? spec.options.rubric : String(spec.value ?? "");
+  if (!rubric.trim()) throw new Error("judge assertion needs a rubric");
+  if (!ctx.judge) throw new Error("no judge configured");
+  const threshold = typeof spec.options.threshold === "number" ? spec.options.threshold : 0.7;
+  const model = typeof spec.options.model === "string" ? spec.options.model : undefined;
+
+  const reply = await ctx.judge(judgePrompt(rubric, ctx.input, output), model);
+  let verdict;
+  try {
+    verdict = parseVerdict(reply);
+  } catch (err) {
+    return { type: "judge", pass: false, message: (err as Error).message };
+  }
+  const pass = verdict.score >= threshold;
+  const message = `score ${verdict.score.toFixed(2)} ${pass ? ">=" : "<"} ${threshold}${verdict.reason ? `: ${verdict.reason}` : ""}`;
+  return { type: "judge", pass, message, score: verdict.score };
 }

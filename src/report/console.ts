@@ -19,8 +19,8 @@ export function printResults(results: TestResult[]): void {
     const mark = r.passed ? pc.green("✓") : pc.red("✗");
     out(`  ${mark} ${label(r)}${r.cached ? pc.dim(" (cached)") : ""}`);
     if (r.error) out(`      ${pc.red("error")} ${r.error}`);
-    for (const c of r.checks) {
-      if (!c.pass) out(`      ${pc.yellow(c.type)} ${c.message}`);
+    for (const a of r.assertions) {
+      if (!a.pass) out(`      ${pc.yellow(a.type)} ${a.message}`);
     }
   }
 }
