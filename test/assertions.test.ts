@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { parseCheck, runCheck } from "../src/checks.js";
+import { parseAssertion, runAssertion } from "../src/assertions/index.js";
 
-const check = (raw: unknown, output: string) => runCheck(parseCheck(raw), output, { input: "" });
+const check = (raw: unknown, output: string) => runAssertion(parseAssertion(raw), output, { input: "" });
 const passes = async (raw: unknown, output: string) => (await check(raw, output)).pass;
 
-describe("parseCheck", () => {
+describe("parseAssertion", () => {
   it("accepts shorthand and long form", () => {
-    expect(parseCheck({ contains: "x", ignoreCase: true })).toEqual({
+    expect(parseAssertion({ contains: "x", ignoreCase: true })).toEqual({
       type: "contains",
       value: "x",
       negate: false,
       options: { ignoreCase: true },
     });
-    expect(parseCheck({ type: "regex", value: "a+" })).toEqual({
+    expect(parseAssertion({ type: "regex", value: "a+" })).toEqual({
       type: "regex",
       value: "a+",
       negate: false,
@@ -21,18 +21,18 @@ describe("parseCheck", () => {
   });
 
   it("understands not- and not: true", () => {
-    expect(parseCheck({ "not-contains": "x" })).toMatchObject({ type: "contains", negate: true });
-    expect(parseCheck({ type: "regex", value: "x", not: true })).toMatchObject({ type: "regex", negate: true });
-    expect(parseCheck({ type: "not-regex", value: "x", not: true })).toMatchObject({ negate: false });
+    expect(parseAssertion({ "not-contains": "x" })).toMatchObject({ type: "contains", negate: true });
+    expect(parseAssertion({ type: "regex", value: "x", not: true })).toMatchObject({ type: "regex", negate: true });
+    expect(parseAssertion({ type: "not-regex", value: "x", not: true })).toMatchObject({ negate: false });
   });
 
   it("rejects junk", () => {
-    expect(() => parseCheck("contains")).toThrow();
-    expect(() => parseCheck({ banana: 1 })).toThrow(/unknown assertion/);
+    expect(() => parseAssertion("contains")).toThrow();
+    expect(() => parseAssertion({ banana: 1 })).toThrow(/unknown assertion/);
   });
 });
 
-describe("runCheck", () => {
+describe("runAssertion", () => {
   it("equals trims whitespace", async () => {
     expect(await passes({ equals: "yes" }, "  yes\n")).toBe(true);
     expect(await passes({ equals: "yes" }, "Yes")).toBe(false);

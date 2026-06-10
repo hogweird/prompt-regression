@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { judgePrompt, parseVerdict } from "../src/judge.js";
+import { judgePrompt, parseVerdict } from "../src/assertions/judge.js";
 import { heuristicJudge, MockProvider } from "../src/providers/mock.js";
 
 const user = (content: string) => ({ model: "m", messages: [{ role: "user" as const, content }] });

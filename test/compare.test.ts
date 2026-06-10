@@ -13,7 +13,7 @@ function result(key: string, passed: boolean, output = "out"): TestResult {
     temperature: 0,
     output,
     passed,
-    checks: [],
+    assertions: [],
     latencyMs: 1,
     cached: false,
   };

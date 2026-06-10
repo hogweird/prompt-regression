@@ -15,7 +15,7 @@ function result(over: Partial<TestResult>): TestResult {
     temperature: 0,
     output: "hello",
     passed: true,
-    checks: [],
+    assertions: [],
     latencyMs: 1,
     cached: false,
     ...over,
@@ -29,7 +29,7 @@ describe("renderHtml", () => {
       case: evil,
       output: evil,
       passed: false,
-      checks: [{ type: "judge", pass: false, message: `score 0.2 < 0.7: ${evil}` }],
+      assertions: [{ type: "judge", pass: false, message: `score 0.2 < 0.7: ${evil}` }],
     });
     const html = renderHtml(buildReport([r], new Date()));
     expect(html).not.toContain("<script>");
