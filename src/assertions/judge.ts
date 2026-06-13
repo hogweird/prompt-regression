@@ -32,7 +32,8 @@ export function parseVerdict(text: string): Verdict {
   const m = /\{[\s\S]*\}/.exec(body);
   if (!m) throw new Error(`judge reply has no JSON object: ${JSON.stringify(text.slice(0, 120))}`);
   const data = JSON.parse(m[0]) as { score?: unknown; pass?: unknown; reason?: unknown };
-  let score = typeof data.score === "number" ? data.score : typeof data.pass === "boolean" ? Number(data.pass) : NaN;
+  let score =
+    typeof data.score === "number" ? data.score : typeof data.pass === "boolean" ? Number(data.pass) : NaN;
   if (Number.isNaN(score)) throw new Error("judge reply has no numeric score");
   // some models answer on a 0-10 scale no matter what you ask
   if (score > 1 && score <= 10) score /= 10;
@@ -40,7 +41,11 @@ export function parseVerdict(text: string): Verdict {
   return { score, reason: typeof data.reason === "string" ? data.reason : "" };
 }
 
-export async function judge(spec: AssertionSpec, output: string, ctx: AssertionContext): Promise<AssertionResult> {
+export async function judge(
+  spec: AssertionSpec,
+  output: string,
+  ctx: AssertionContext,
+): Promise<AssertionResult> {
   const rubric = typeof spec.options.rubric === "string" ? spec.options.rubric : String(spec.value ?? "");
   if (!rubric.trim()) throw new Error("judge assertion needs a rubric");
   if (!ctx.judge) throw new Error("no judge configured");

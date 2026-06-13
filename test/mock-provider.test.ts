@@ -63,7 +63,10 @@ describe("heuristicJudge", () => {
 
   it("is what *judge* models answer with", async () => {
     const p = new MockProvider();
-    const res = await p.complete({ ...user(judgePrompt("mentions Norway", "", "We ship to Norway")), model: "mock-judge" });
+    const res = await p.complete({
+      ...user(judgePrompt("mentions Norway", "", "We ship to Norway")),
+      model: "mock-judge",
+    });
     expect(parseVerdict(res.text).score).toBe(1);
   });
 
@@ -87,7 +90,10 @@ describe("heuristicJudge", () => {
 
 describe("parseVerdict", () => {
   it("handles fences, chatter and 0-10 scales", () => {
-    expect(parseVerdict('```json\n{"score": 0.8, "reason": "ok"}\n```')).toEqual({ score: 0.8, reason: "ok" });
+    expect(parseVerdict('```json\n{"score": 0.8, "reason": "ok"}\n```')).toEqual({
+      score: 0.8,
+      reason: "ok",
+    });
     expect(parseVerdict('Sure! Here is my verdict: {"score": 7} hope that helps').score).toBe(0.7);
     expect(parseVerdict('{"pass": true}').score).toBe(1);
   });

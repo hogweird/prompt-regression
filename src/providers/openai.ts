@@ -65,7 +65,9 @@ export class OpenAICompatibleProvider implements Provider {
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      throw new ProviderError(`${res.status} ${res.statusText} from ${this.baseUrl}: ${detail.slice(0, 300)}`);
+      throw new ProviderError(
+        `${res.status} ${res.statusText} from ${this.baseUrl}: ${detail.slice(0, 300)}`,
+      );
     }
 
     // streaming: not worth it, we only look at the final text anyway

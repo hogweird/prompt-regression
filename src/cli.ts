@@ -54,7 +54,10 @@ async function run(argv: string[]): Promise<number> {
       html: { type: "string" },
     },
   });
-  const models = values.models?.split(",").map((s) => s.trim()).filter(Boolean);
+  const models = values.models
+    ?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const temperatures = values.temperatures?.split(",").map(Number);
   if (temperatures?.some((t) => Number.isNaN(t))) {
     console.error(`bad --temperatures: ${values.temperatures}`);

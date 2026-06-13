@@ -21,7 +21,6 @@ system: |
   Turn the changelog into three sentences of release notes for end users.
   No internal ticket numbers, no jargon.
 prompt: "{{changelog}}"
-
 cases:
   - name: 2.4.0
     vars:

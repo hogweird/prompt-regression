@@ -20,10 +20,16 @@ describe("loadConfig", () => {
 
   it("finds prompt-regression.yaml and resolves paths against it", async () => {
     const dir = await dirWith({
-      "prompt-regression.yaml": "suites: [prompts]\ncacheDir: .cache/pr\nconcurrency: 2\njudge: { model: j }\n",
+      "prompt-regression.yaml":
+        "suites: [prompts]\ncacheDir: .cache/pr\nconcurrency: 2\njudge: { model: j }\n",
     });
     const cfg = await loadConfig(undefined, dir);
-    expect(cfg).toMatchObject({ suites: ["prompts"], cacheDir: ".cache/pr", concurrency: 2, judge: { model: "j" } });
+    expect(cfg).toMatchObject({
+      suites: ["prompts"],
+      cacheDir: ".cache/pr",
+      concurrency: 2,
+      judge: { model: "j" },
+    });
 
     const nested = await dirWith({ "ci/pr.yaml": "suites: ../prompts\n" });
     expect((await loadConfig("ci/pr.yaml", nested)).suites).toEqual(["prompts"]);
@@ -38,7 +44,11 @@ describe("loadConfig", () => {
       ].join("\n"),
     });
     const cfg = await loadConfig(undefined, dir);
-    expect(cfg.providers.local).toEqual({ type: "openai", baseUrl: "http://localhost:8080/v1", apiKeyEnv: "LOCAL_KEY" });
+    expect(cfg.providers.local).toEqual({
+      type: "openai",
+      baseUrl: "http://localhost:8080/v1",
+      apiKeyEnv: "LOCAL_KEY",
+    });
     expect(cfg.judge).toEqual({ provider: "local", model: "grader" });
   });
 

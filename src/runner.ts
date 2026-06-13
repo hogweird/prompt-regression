@@ -124,13 +124,22 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
   const jobs: Job[] = [];
   for (const suite of suites) {
     const registry = opts.providers ?? {};
-    const provider = createProvider(opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider, registry);
-    const judgeSpec = suite.judge.provider ?? (opts.judgeProvider ? { id: opts.judgeProvider, options: {} } : undefined);
+    const provider = createProvider(
+      opts.provider ? { ...suite.provider, id: opts.provider } : suite.provider,
+      registry,
+    );
+    const judgeSpec =
+      suite.judge.provider ?? (opts.judgeProvider ? { id: opts.judgeProvider, options: {} } : undefined);
     const judgeProvider = judgeSpec ? createProvider(judgeSpec, registry) : provider;
     const judge = async (prompt: string, model?: string) => {
       const judgeModel = model ?? suite.judge.model ?? opts.judgeModel;
-      if (!judgeModel) throw new Error("judge assertion needs a model: set judge.model in the suite or --judge-model");
-      const req = { model: judgeModel, messages: [{ role: "user" as const, content: prompt }], temperature: 0 };
+      if (!judgeModel)
+        throw new Error("judge assertion needs a model: set judge.model in the suite or --judge-model");
+      const req = {
+        model: judgeModel,
+        messages: [{ role: "user" as const, content: prompt }],
+        temperature: 0,
+      };
       return (await complete(judgeProvider, cache, req)).res.text;
     };
     for (const t of expand(suite, opts)) if (keep(t.id)) jobs.push({ provider, judge, t });

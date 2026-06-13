@@ -17,7 +17,7 @@ the same answers every time.
 
 ```yaml
 name: support-replies
-provider: mock          # or openai, see below
+provider: mock # or openai, see below
 models: [small-model, big-model]
 temperatures: [0, 0.7]
 
@@ -52,21 +52,21 @@ Every case runs once per model × temperature.
 
 ## Assertions
 
-| type          | example                                   |
-| ------------- | ----------------------------------------- |
-| `equals`      | `- equals: "yes"` (trimmed)               |
-| `contains`    | `- contains: refund` or a list (all)      |
-| `regex`       | `- regex: /LH-\d+/i`                      |
-| `is-json`     | `- is-json: true`                         |
-| `json-schema` | `- json-schema: schemas/invoice.json`     |
-| `judge`       | `- judge: "mentions the refund"`          |
+| type          | example                               |
+| ------------- | ------------------------------------- |
+| `equals`      | `- equals: "yes"` (trimmed)           |
+| `contains`    | `- contains: refund` or a list (all)  |
+| `regex`       | `- regex: /LH-\d+/i`                  |
+| `is-json`     | `- is-json: true`                     |
+| `json-schema` | `- json-schema: schemas/invoice.json` |
+| `judge`       | `- judge: "mentions the refund"`      |
 
 Any of them can be negated with a `not-` prefix (`not-contains`, `not-regex`)
 or `not: true` in the long form (`- type: contains, value: x, not: true`).
 `ignoreCase: true` works for equals/contains.
 
 `json-schema` takes an inline schema or a path relative to the suite. Output
-wrapped in a ```` ```json ```` fence is unwrapped first. `format` keywords are
+wrapped in a ` ```json ` fence is unwrapped first. `format` keywords are
 ignored.
 
 `judge` sends the rubric, the input and the output to a judge model and
@@ -92,7 +92,7 @@ providers:
   local:
     type: openai
     baseUrl: http://localhost:8080/v1
-    apiKeyEnv: LOCAL_LLM_KEY   # keys only ever come from the environment
+    apiKeyEnv: LOCAL_LLM_KEY # keys only ever come from the environment
 judge:
   provider: local
   model: some-bigger-model

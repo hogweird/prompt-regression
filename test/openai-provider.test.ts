@@ -18,7 +18,11 @@ describe("OpenAICompatibleProvider", () => {
   it("posts a chat completion and reads the first choice", async () => {
     const f = fakeFetch(200, ok);
     const p = new OpenAICompatibleProvider({ baseUrl: "http://llm.local/v1/", apiKey: "k" }, f);
-    const res = await p.complete({ model: "m", messages: [{ role: "user", content: "hi" }], temperature: 0.2 });
+    const res = await p.complete({
+      model: "m",
+      messages: [{ role: "user", content: "hi" }],
+      temperature: 0.2,
+    });
 
     expect(res).toEqual({ text: "hello back", usage: { promptTokens: 7, completionTokens: 2 } });
     const [url, init] = f.mock.calls[0]!;

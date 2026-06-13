@@ -37,9 +37,11 @@ function matches(pattern: string, text: string): boolean {
 }
 
 const STOPWORDS = new Set(
-  ("the and with that this should must reply output answer mentions mention includes include does from about " +
+  (
+    "the and with that this should must reply output answer mentions mention includes include does from about " +
     "have into than then them they their your some only also when what which while each very more most less " +
-    "clear clearly briefly brief response user customer").split(" "),
+    "clear clearly briefly brief response user customer"
+  ).split(" "),
 );
 
 function keywords(text: string): string[] {

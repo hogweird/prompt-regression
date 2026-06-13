@@ -23,7 +23,11 @@ describe("diffLines", () => {
   it("deletes and replaces", () => {
     expect(diffLines("x\ny\nz", "x\nz").filter((o) => o.op !== "eq")).toEqual([{ op: "del", text: "y" }]);
     expect(diffLines("same", "same")).toEqual([{ op: "eq", text: "same" }]);
-    expect(diffLines("", "new").map((o) => o.op).sort()).toEqual(["del", "ins"]);
+    expect(
+      diffLines("", "new")
+        .map((o) => o.op)
+        .sort(),
+    ).toEqual(["del", "ins"]);
   });
 });
 

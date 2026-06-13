@@ -56,13 +56,17 @@ function renderDiff(before: string, after: string): string {
 
 function baselineBlock(r: TestResult, baseline: TestResult | undefined): string {
   if (!baseline) return "";
-  if (baseline.output === r.output) return `<div><h4>baseline</h4><p class="same">same output as baseline</p></div>`;
+  if (baseline.output === r.output)
+    return `<div><h4>baseline</h4><p class="same">same output as baseline</p></div>`;
   return `<div><h4>diff vs baseline</h4>${renderDiff(baseline.output, r.output)}</div>`;
 }
 
 function resultDetails(r: TestResult, i: number, change: Change | undefined): string {
   const checks = r.assertions
-    .map((a) => `<li class="${a.pass ? "pass" : "fail"}"><b>${escapeHtml(a.type)}</b> ${escapeHtml(a.message)}</li>`)
+    .map(
+      (a) =>
+        `<li class="${a.pass ? "pass" : "fail"}"><b>${escapeHtml(a.type)}</b> ${escapeHtml(a.message)}</li>`,
+    )
     .join("");
   const baseline = change?.baseline;
   return `<details id="${anchor(r, i)}" class="${r.passed ? "pass" : "fail"}"${r.passed ? "" : " open"}>

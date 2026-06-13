@@ -67,7 +67,10 @@ export async function loadConfig(explicit?: string, cwd = process.cwd()): Promis
   const suites = raw.suites === undefined ? [] : Array.isArray(raw.suites) ? raw.suites : [raw.suites];
   if (!suites.every((s) => typeof s === "string")) fail("suites must be paths");
   if (raw.cacheDir !== undefined && typeof raw.cacheDir !== "string") fail("cacheDir must be a path");
-  if (raw.concurrency !== undefined && !(Number.isInteger(raw.concurrency) && (raw.concurrency as number) > 0)) {
+  if (
+    raw.concurrency !== undefined &&
+    !(Number.isInteger(raw.concurrency) && (raw.concurrency as number) > 0)
+  ) {
     fail("concurrency must be a positive integer");
   }
   const providers: ProviderRegistry = {};
@@ -80,13 +83,15 @@ export async function loadConfig(explicit?: string, cwd = process.cwd()): Promis
       fail(`providers.${name}.type must be one of: ${providerTypes.join(", ")}`);
     }
     // config files end up in git; keys don't belong there
-    if ("apiKey" in entry) fail(`providers.${name}: put the key in an env var and set apiKeyEnv instead of apiKey`);
+    if ("apiKey" in entry)
+      fail(`providers.${name}: put the key in an env var and set apiKeyEnv instead of apiKey`);
     providers[name] = entry as ProviderRegistry[string];
   }
 
   const judge = (raw.judge ?? {}) as Record<string, unknown>;
   if (judge.model !== undefined && typeof judge.model !== "string") fail("judge.model must be a string");
-  if (judge.provider !== undefined && typeof judge.provider !== "string") fail("judge.provider must be a name");
+  if (judge.provider !== undefined && typeof judge.provider !== "string")
+    fail("judge.provider must be a name");
 
   return {
     file,

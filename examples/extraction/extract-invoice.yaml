@@ -24,7 +24,6 @@ system: |
   currency (ISO code), total (number) and line_items (description, quantity, amount).
   Reply with JSON only.
 prompt: "{{invoice}}"
-
 cases:
   - name: acme
     vars:

@@ -40,7 +40,10 @@ function checkKeys(file: string, where: string, obj: Record<string, unknown>, al
   for (const key of Object.keys(obj)) {
     if (!allowed.includes(key)) {
       // typos like `asert:` would otherwise silently test nothing
-      throw new SuiteError(file, at(where, `unknown key \`${key}\` (expected one of: ${allowed.join(", ")})`));
+      throw new SuiteError(
+        file,
+        at(where, `unknown key \`${key}\` (expected one of: ${allowed.join(", ")})`),
+      );
     }
   }
 }
@@ -69,9 +72,11 @@ function providerSpec(file: string, raw: unknown): ProviderSpec {
 
 function judgeSpec(file: string, raw: unknown): JudgeSpec {
   if (raw === undefined) return {};
-  if (!isMap(raw)) throw new SuiteError(file, "`judge` must be a mapping with `model` and optionally `provider`");
+  if (!isMap(raw))
+    throw new SuiteError(file, "`judge` must be a mapping with `model` and optionally `provider`");
   checkKeys(file, "judge", raw, ["model", "provider"]);
-  if (raw.model !== undefined && typeof raw.model !== "string") throw new SuiteError(file, "judge.model must be a string");
+  if (raw.model !== undefined && typeof raw.model !== "string")
+    throw new SuiteError(file, "judge.model must be a string");
   return {
     model: raw.model,
     provider: raw.provider === undefined ? undefined : providerSpec(file, raw.provider),
@@ -79,7 +84,8 @@ function judgeSpec(file: string, raw: unknown): JudgeSpec {
 }
 
 function models(file: string, doc: Record<string, unknown>): string[] {
-  if (doc.model !== undefined && doc.models !== undefined) throw new SuiteError(file, "use either `model` or `models`");
+  if (doc.model !== undefined && doc.models !== undefined)
+    throw new SuiteError(file, "use either `model` or `models`");
   const raw = doc.models ?? doc.model ?? "echo";
   const list = Array.isArray(raw) ? raw : [raw];
   if (list.length === 0 || !list.every((m) => typeof m === "string" && m)) {
@@ -141,7 +147,7 @@ async function eachCases(file: string, where: string, base: CaseSpec, raw: unkno
   }
   return rows.map((row, j) => {
     if (!isMap(row)) throw new SuiteError(file, at(where, `each[${j}] must be a mapping`));
-    const label = typeof row.name === "string" || typeof row.id === "string" ? row.name ?? row.id : j + 1;
+    const label = typeof row.name === "string" || typeof row.id === "string" ? (row.name ?? row.id) : j + 1;
     return {
       name: `${base.name}: ${String(label)}`,
       vars: { ...base.vars, ...row },
@@ -199,7 +205,8 @@ export async function loadSuite(file: string): Promise<Suite> {
     const where = `cases[${i}]`;
     if (!isMap(c)) throw new SuiteError(file, `cases[${i}] must be a mapping`);
     checkKeys(file, where, c, CASE_KEYS);
-    if (c.vars !== undefined && !isMap(c.vars)) throw new SuiteError(file, at(where, "vars must be a mapping"));
+    if (c.vars !== undefined && !isMap(c.vars))
+      throw new SuiteError(file, at(where, "vars must be a mapping"));
     const base: CaseSpec = {
       name: typeof c.name === "string" ? c.name : `case ${i + 1}`,
       vars: isMap(c.vars) ? c.vars : {},

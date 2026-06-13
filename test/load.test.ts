@@ -16,7 +16,9 @@ async function files(entries: Record<string, string>): Promise<string> {
 
 describe("loadSuite", () => {
   it("fills in defaults", async () => {
-    const s = await loadSuite(await files({ "hello.yaml": "prompt: hi\ncases:\n  - assert: [{contains: hi}]\n" }));
+    const s = await loadSuite(
+      await files({ "hello.yaml": "prompt: hi\ncases:\n  - assert: [{contains: hi}]\n" }),
+    );
     expect(s).toMatchObject({
       name: "hello",
       provider: { id: "mock", options: {} },
@@ -63,7 +65,8 @@ describe("loadSuite", () => {
 
   it("suite-level assert goes first in every case", async () => {
     const file = await files({
-      "suite.yaml": "prompt: x\nassert: [{ not-contains: oops }]\ncases:\n  - assert: [{ contains: x }]\n  - {}\n",
+      "suite.yaml":
+        "prompt: x\nassert: [{ not-contains: oops }]\ncases:\n  - assert: [{ contains: x }]\n  - {}\n",
     });
     const s = await loadSuite(file);
     expect(s.cases.map((c) => c.assert.map((a) => a.type))).toEqual([["contains", "contains"], ["contains"]]);

@@ -20,7 +20,9 @@ describe("createProvider", () => {
     expect((await canned.complete({ model: "m", messages: [] })).text).toBe("from config");
     const override = createProvider({ id: "canned", options: { fallback: "from suite" } }, registry);
     expect((await override.complete({ model: "m", messages: [] })).text).toBe("from suite");
-    expect(createProvider({ id: "local", options: {} }, registry).cacheId).toBe("openai:http://localhost:9999/v1");
+    expect(createProvider({ id: "local", options: {} }, registry).cacheId).toBe(
+      "openai:http://localhost:9999/v1",
+    );
   });
 
   it("reads the key from apiKeyEnv", async () => {
@@ -28,7 +30,10 @@ describe("createProvider", () => {
     const f = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) =>
       Response.json({ choices: [{ message: { content: "ok" } }] }),
     );
-    const p = new OpenAICompatibleProvider({ baseUrl: "http://x/v1", apiKeyEnv: "MY_LLM_KEY", headers: { "x-a": "b" } }, f);
+    const p = new OpenAICompatibleProvider(
+      { baseUrl: "http://x/v1", apiKeyEnv: "MY_LLM_KEY", headers: { "x-a": "b" } },
+      f,
+    );
     await p.complete({ model: "m", messages: [] });
     const headers = f.mock.calls[0]![1]!.headers as Record<string, string>;
     expect(headers.authorization).toBe("Bearer secret-from-env");
@@ -37,7 +42,9 @@ describe("createProvider", () => {
   });
 
   it("lists what it knows on a typo", () => {
-    expect(() => createProvider({ id: "mokc", options: {} }, { local: { type: "mock" } })).toThrow(ProviderError);
+    expect(() => createProvider({ id: "mokc", options: {} }, { local: { type: "mock" } })).toThrow(
+      ProviderError,
+    );
     expect(() => createProvider({ id: "mokc", options: {} }, { local: { type: "mock" } })).toThrow(
       /known: local, mock, openai/,
     );

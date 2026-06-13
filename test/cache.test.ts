@@ -31,7 +31,9 @@ describe("ResponseCache", () => {
     const c = new ResponseCache("unused");
     const base = c.keyFor("mock", req);
     expect(c.keyFor("mock", { ...req, temperature: 0.9 })).not.toBe(base);
-    expect(c.keyFor("mock", { ...req, temperature: 0 })).not.toBe(c.keyFor("mock", { ...req, temperature: 0.9 }));
+    expect(c.keyFor("mock", { ...req, temperature: 0 })).not.toBe(
+      c.keyFor("mock", { ...req, temperature: 0.9 }),
+    );
     expect(c.keyFor("mock", { ...req, maxTokens: 10 })).not.toBe(base);
   });
 

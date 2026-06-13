@@ -25,7 +25,6 @@ system: |
   Rewrite the note for a customer. Polite, calm, at most two sentences.
   No exclamation marks.
 prompt: "Note: {{note}}"
-
 cases:
   - name: delay notice
     vars:

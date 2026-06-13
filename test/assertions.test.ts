@@ -22,7 +22,10 @@ describe("parseAssertion", () => {
 
   it("understands not- and not: true", () => {
     expect(parseAssertion({ "not-contains": "x" })).toMatchObject({ type: "contains", negate: true });
-    expect(parseAssertion({ type: "regex", value: "x", not: true })).toMatchObject({ type: "regex", negate: true });
+    expect(parseAssertion({ type: "regex", value: "x", not: true })).toMatchObject({
+      type: "regex",
+      negate: true,
+    });
     expect(parseAssertion({ type: "not-regex", value: "x", not: true })).toMatchObject({ negate: false });
   });
 

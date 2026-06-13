@@ -31,7 +31,11 @@ function parseJson(output: string): { ok: true; value: unknown } | { ok: false; 
 
 export function isJson(_spec: AssertionSpec, output: string): AssertionResult {
   const parsed = parseJson(output);
-  return { type: "is-json", pass: parsed.ok, message: parsed.ok ? "valid JSON" : `not JSON: ${parsed.error}` };
+  return {
+    type: "is-json",
+    pass: parsed.ok,
+    message: parsed.ok ? "valid JSON" : `not JSON: ${parsed.error}`,
+  };
 }
 
 export function jsonSchema(spec: AssertionSpec, output: string): AssertionResult {
@@ -40,6 +44,8 @@ export function jsonSchema(spec: AssertionSpec, output: string): AssertionResult
   if (!parsed.ok) return { type, pass: false, message: `not JSON: ${parsed.error}` };
   const validate = validatorFor(spec.value);
   if (validate(parsed.value)) return { type, pass: true, message: "matches schema" };
-  const errors = (validate.errors ?? []).slice(0, 3).map((e) => `${e.instancePath || "/"} ${e.message ?? "is invalid"}`);
+  const errors = (validate.errors ?? [])
+    .slice(0, 3)
+    .map((e) => `${e.instancePath || "/"} ${e.message ?? "is invalid"}`);
   return { type, pass: false, message: errors.join("; ") };
 }

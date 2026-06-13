@@ -44,6 +44,8 @@ export function printComparison(cmp: Comparison): void {
   out(`vs baseline: ${parts.length ? parts.join(", ") : pc.dim("no changes")}`);
   for (const c of cmp.regressions) {
     const why = c.kind === "new" ? "new and failing" : "was passing";
-    out(`  ${pc.red("regression")} ${c.current ? `${c.current.suite} › ${label(c.current)}` : c.key} ${pc.dim(why)}`);
+    out(
+      `  ${pc.red("regression")} ${c.current ? `${c.current.suite} › ${label(c.current)}` : c.key} ${pc.dim(why)}`,
+    );
   }
 }
