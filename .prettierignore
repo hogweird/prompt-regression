@@ -1,0 +1,6 @@
+dist/
+node_modules/
+package-lock.json
+.prompt-regression/
+# fixtures are test data, keep them byte for byte
+examples/**/fixtures/

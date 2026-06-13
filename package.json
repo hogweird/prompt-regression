@@ -9,7 +9,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=22"
@@ -18,6 +20,7 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^24.12.2",
+    "prettier": "^3.8.3",
     "typescript": "^6.0.3",
     "vitest": "^4.1.4"
   },
