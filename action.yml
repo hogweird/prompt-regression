@@ -1,0 +1,91 @@
+name: prompt-regression
+description: Run prompt regression suites, upload the HTML report, fail the check on regressions.
+author: hogweird
+branding:
+  icon: check-square
+  color: purple
+
+inputs:
+  suites:
+    description: Suite files or directories, space separated. Empty means the config's `suites`.
+    required: false
+    default: ""
+  config:
+    description: Path to a prompt-regression.yaml.
+    required: false
+    default: ""
+  baseline:
+    description: >
+      Results JSON from an earlier run (for example committed on main). When set, only
+      regressions fail the check.
+    required: false
+    default: ""
+  provider:
+    description: Provider for every suite, e.g. `mock`, or a name from the config.
+    required: false
+    default: ""
+  args:
+    description: Extra arguments for `prompt-regression run`.
+    required: false
+    default: ""
+  report-name:
+    description: Name of the uploaded artifact.
+    required: false
+    default: prompt-regression-report
+  node-version:
+    description: Node.js version used to build and run the tool.
+    required: false
+    default: "24"
+
+outputs:
+  exit-code:
+    description: 0 ok, 1 failures or regressions, 2 broken suite/config.
+    value: ${{ steps.run.outputs.exit-code }}
+  results:
+    description: Path to the results JSON.
+    value: ${{ steps.run.outputs.results }}
+  report:
+    description: Path to the HTML report.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Build prompt-regression
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run build
+
+    - name: Run suites
+      id: run
+      shell: bash
+      env:
+        PR_SUITES: ${{ inputs.suites }}
+        PR_CONFIG: ${{ inputs.config }}
+        PR_BASELINE: ${{ inputs.baseline }}
+        PR_PROVIDER: ${{ inputs.provider }}
+        PR_ARGS: ${{ inputs.args }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action-run.sh"
+
+    - name: Upload report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.report-name }}
+        path: ${{ runner.temp }}/prompt-regression
+        if-no-files-found: ignore
+
+    - name: Fail on regressions
+      if: steps.run.outputs.exit-code != '0'
+      shell: bash
+      env:
+        CODE: ${{ steps.run.outputs.exit-code }}
+      run: |
+        echo "::error::prompt-regression exited with $CODE (see the report artifact)"
+        exit "$CODE"
