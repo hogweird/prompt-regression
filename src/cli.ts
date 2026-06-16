@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { writeFile } from "node:fs/promises";
+import { appendFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { ConfigError, loadConfig } from "./config.js";
 import { ProviderError } from "./providers/index.js";
 import { compare } from "./report/compare.js";
 import { printComparison, printResults, printSummary } from "./report/console.js";
 import { renderHtml } from "./report/html.js";
+import { renderMarkdown } from "./report/markdown.js";
 import { buildReport, readReport, summarize, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { expand } from "./suite/expand.js";
@@ -16,7 +17,7 @@ import { VERSION } from "./version.js";
 
 const USAGE = `usage:
   prompt-regression run [options] [suite.yaml|dir...]
-  prompt-regression report <results.json> [--baseline <file.json>] --html <file.html>
+  prompt-regression report <results.json> [--baseline <file.json>] [--html <file>] [--markdown <file>]
   prompt-regression validate [suite.yaml|dir...]
 
 run options:
@@ -32,6 +33,7 @@ run options:
   -o, --out <file.json>      write results as JSON
   -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
   --html <file.html>         write an HTML report
+  --markdown <file.md>       write a short markdown summary (appends; made for $GITHUB_STEP_SUMMARY)
   -v, --version              print the version
   -h, --help                 show this help`;
 
@@ -52,6 +54,7 @@ async function run(argv: string[]): Promise<number> {
       out: { type: "string", short: "o" },
       baseline: { type: "string", short: "b" },
       html: { type: "string" },
+      markdown: { type: "string" },
     },
   });
   const models = values.models
@@ -108,6 +111,7 @@ async function run(argv: string[]): Promise<number> {
     await writeFile(values.html, renderHtml(report, { comparison: cmp }));
     console.log(`report written to ${values.html}`);
   }
+  if (values.markdown) await appendFile(values.markdown, renderMarkdown(report, cmp));
 
   if (!cmp) return summary.failed > 0 ? 1 : 0;
   printComparison(cmp);
@@ -121,9 +125,10 @@ async function report(argv: string[]): Promise<number> {
     options: {
       baseline: { type: "string", short: "b" },
       html: { type: "string" },
+      markdown: { type: "string" },
     },
   });
-  if (positionals.length !== 1 || !values.html) {
+  if (positionals.length !== 1 || !(values.html || values.markdown)) {
     console.error(USAGE);
     return 2;
   }
@@ -132,8 +137,11 @@ async function report(argv: string[]): Promise<number> {
   const cmp = baseline ? compare(current.results, baseline.results) : undefined;
   printSummary(current.summary, current.durationMs);
   if (cmp) printComparison(cmp);
-  await writeFile(values.html, renderHtml(current, { comparison: cmp }));
-  console.log(`report written to ${values.html}`);
+  if (values.html) {
+    await writeFile(values.html, renderHtml(current, { comparison: cmp }));
+    console.log(`report written to ${values.html}`);
+  }
+  if (values.markdown) await appendFile(values.markdown, renderMarkdown(current, cmp));
   return 0;
 }
 
