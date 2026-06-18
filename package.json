@@ -12,7 +12,8 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "examples": "node dist/cli.js run -c examples/prompt-regression.yaml --baseline examples/baseline.json --no-cache"
   },
   "engines": {
     "node": ">=22"

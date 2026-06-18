@@ -1,0 +1,37 @@
+# Example workflow for a repo that keeps its prompt suites in prompts/.
+# Copy to .github/workflows/. Runs every suite, compares with the baseline
+# committed on main and fails the PR when something regresses.
+#
+# As written it uses the deterministic mock provider, so it needs no secrets.
+name: prompts
+
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "prompt-regression.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prompt-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hogweird/prompt-regression@main
+        with:
+          config: prompt-regression.yaml
+          baseline: prompts/baseline.json
+          provider: mock
+        # For a real OpenAI-compatible endpoint drop `provider: mock` and pass
+        # the endpoint through the environment (never in the config file):
+        # env:
+        #   OPENAI_BASE_URL: ${{ vars.LLM_BASE_URL }}
+        #   OPENAI_API_KEY: ${{ secrets.LLM_API_KEY }}
+
+# Refreshing the baseline is deliberate: run
+#   prompt-regression run --out prompts/baseline.json
+# locally (or download results.json from the report artifact) and commit it.
