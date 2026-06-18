@@ -22,5 +22,22 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build
       # examples use the mock provider, no network, no secrets
       - run: npm run examples
+
+  # the action from this checkout, against the examples and their baseline
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: pr
+        with:
+          config: examples/prompt-regression.yaml
+          baseline: examples/baseline.json
+          provider: mock
+          args: --no-cache
+      - run: test -s "$RESULTS"
+        env:
+          RESULTS: ${{ steps.pr.outputs.results }}
