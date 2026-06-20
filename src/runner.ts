@@ -10,7 +10,7 @@ import {
   type ProviderRegistry,
 } from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
-import type { Suite } from "./suite/types.js";
+import type { Message, Suite } from "./suite/types.js";
 
 export interface TestResult {
   id: string;
@@ -20,6 +20,8 @@ export interface TestResult {
   case: string;
   model: string;
   temperature: number;
+  /** the rendered conversation; missing in results files from before 0.1 */
+  messages?: Message[];
   output: string;
   passed: boolean;
   assertions: AssertionResult[];
@@ -78,6 +80,7 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
     case: t.caseName,
     model: t.model,
     temperature: t.temperature,
+    messages: t.messages,
   };
   const started = performance.now();
   try {

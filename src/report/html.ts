@@ -59,6 +59,9 @@ pre { white-space: pre-wrap; word-break: break-word; background: var(--code); pa
 .diff span { display: block; } .diff .del { background: var(--del); } .diff .ins { background: var(--ins); }
 .diff .del::before { content: "- "; } .diff .ins::before { content: "+ "; } .diff .eq::before { content: "  "; }
 .words del { background: var(--del); } .words ins { background: var(--ins); text-decoration: none; }
+details.prompt { border: none; padding: 0; margin: 4px 0; background: none; }
+details.prompt summary { color: var(--muted); }
+.role { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .same, .error { color: var(--muted); font-style: italic; } .error { color: var(--fail); }
 body[data-filter=failing] details[data-status=pass],
 body[data-filter=regressions] details:not([data-regression]),
@@ -113,6 +116,14 @@ function changeTag(kind: ChangeKind | undefined): string {
   return `<span class="tag ${kind}">${kind}</span>`;
 }
 
+function promptBlock(r: TestResult): string {
+  if (!r.messages?.length) return "";
+  const msgs = r.messages
+    .map((m) => `<div class="role">${escapeHtml(m.role)}</div><pre>${escapeHtml(m.content)}</pre>`)
+    .join("");
+  return `<details class="prompt"><summary>prompt</summary>${msgs}</details>`;
+}
+
 function resultDetails(r: TestResult, i: number, change: Change | undefined): string {
   const assertions = r.assertions
     .map(
@@ -134,6 +145,7 @@ function resultDetails(r: TestResult, i: number, change: Change | undefined): st
 <summary>${escapeHtml(r.case)} <small>[${escapeHtml(r.model)} t=${r.temperature}] ${meta}</small>${changeTag(change?.kind)}</summary>
 ${r.error ? `<p class="error">error: ${escapeHtml(r.error)}</p>` : ""}
 ${assertions ? `<ul class="assertions">${assertions}</ul>` : ""}
+${promptBlock(r)}
 <div class="outputs">
   <div><h4>output</h4><pre>${escapeHtml(r.output)}</pre></div>
   ${baselineBlock(r, change?.baseline)}

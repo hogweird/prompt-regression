@@ -45,6 +45,20 @@ describe("renderHtml", () => {
     expect(html).toContain("line one\nline <del>two</del><ins>2</ins>");
   });
 
+  it("shows the prompt when the result has it", () => {
+    const r = result({
+      messages: [
+        { role: "system", content: "be <nice>" },
+        { role: "user", content: "hi" },
+      ],
+    });
+    const html = renderHtml(buildReport([r], new Date()));
+    expect(html).toContain(
+      '<summary>prompt</summary><div class="role">system</div><pre>be &#60;nice&#62;</pre>',
+    );
+    expect(renderHtml(buildReport([result({})], new Date()))).not.toContain("<summary>prompt</summary>");
+  });
+
   it("says so when the output did not move", () => {
     const r = result({});
     const html = renderHtml(buildReport([r], new Date()), { comparison: compare([r], [r]) });
