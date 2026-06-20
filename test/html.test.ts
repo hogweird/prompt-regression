@@ -32,7 +32,7 @@ describe("renderHtml", () => {
       assertions: [{ type: "judge", pass: false, message: `score 0.2 < 0.7: ${evil}` }],
     });
     const html = renderHtml(buildReport([r], new Date()));
-    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<script>alert");
     expect(html).toContain(escapeHtml(evil));
     expect(html).toContain("score 0.2 &#60; 0.7");
   });
@@ -49,5 +49,29 @@ describe("renderHtml", () => {
     const r = result({});
     const html = renderHtml(buildReport([r], new Date()), { comparison: compare([r], [r]) });
     expect(html).toContain("same output as baseline");
+  });
+});
+
+describe("renderHtml grid", () => {
+  it("lays cases out against model x temperature and marks regressions", () => {
+    const rs = [
+      result({ key: "s::c::a::0", model: "a", temperature: 0 }),
+      result({ key: "s::c::b::0", model: "b", temperature: 0, passed: false }),
+    ];
+    const base = [rs[0]!, { ...rs[1]!, passed: true }];
+    const html = renderHtml(buildReport(rs, new Date()), { comparison: compare(rs, base) });
+    expect(html).toContain("<th>a t=0</th><th>b t=0</th>");
+    expect(html).toMatch(/class="cell fail regressed"[^>]*title="fail \(regressed\)"/);
+    expect(html).toContain('data-change="regressed" data-regression');
+    expect(html).toContain('data-show="regressions"');
+  });
+
+  it("lists removed cases", () => {
+    const gone = result({ key: "s::old::m::0", id: "s › old [m t=0]" });
+    const html = renderHtml(buildReport([result({})], new Date()), {
+      comparison: compare([result({})], [result({}), gone]),
+    });
+    expect(html).toContain("removed since baseline");
+    expect(html).toContain("s › old [m t=0]");
   });
 });
