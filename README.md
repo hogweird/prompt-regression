@@ -101,23 +101,64 @@ judge:
 ## Running
 
 ```
-prompt-regression run [options] <suite.yaml...>
+prompt-regression run [options] [suite.yaml|dir...]
+  -c, --config <file>        default: ./prompt-regression.yaml if it exists
   --provider <id>            use this provider for every suite
   -m, --models <a,b>         override the suite's models
   -t, --temperatures <0,0.7> override the suite's temperatures
   --judge-model <name>
+  -f, --filter <text|/re/>   only tests whose id matches
   --no-cache / --cache-dir <dir>
   -j, --concurrency <n>
   -o, --out <file.json>      results as JSON
   -b, --baseline <file.json> compare with an earlier --out
   --html <file.html>         HTML report
+  --markdown <file.md>       short summary, appended (for $GITHUB_STEP_SUMMARY)
 
-prompt-regression report <results.json> [--baseline <file.json>] --html <file.html>
+prompt-regression report <results.json> [--baseline <file.json>] [--html <file>] [--markdown <file>]
+prompt-regression validate [suite.yaml|dir...]
 ```
 
+Directories are searched for `*.yaml` files that have a `cases` key, so
+fixture and schema files next to the suites are left alone.
+
 Responses are cached in `.prompt-regression/cache`, keyed by a hash of the
-full request. Delete the directory to start over.
+full request plus the provider's endpoint/config. Delete the directory to
+start over.
 
 Exit code is 1 when anything fails, or — with `--baseline` — only when
 something regressed: a case that passed in the baseline and fails now, or a
-new case that fails. 2 means the suite or the command line is broken.
+new case that fails. 2 means the suite, the config or the command line is
+broken.
+
+## Baselines
+
+The intended loop:
+
+1. Run once and commit the results: `prompt-regression run --out prompts/baseline.json`.
+2. On every change, run with `--baseline prompts/baseline.json`. Cases that
+   were already failing stay failing without breaking the build; cases that
+   flip from pass to fail do break it. The report shows a word diff of every
+   output that moved.
+3. When a change is intended, regenerate the baseline and commit it with the
+   prompt change, so the diff shows up in review.
+
+## GitHub Action
+
+```yaml
+- uses: actions/checkout@v4
+- uses: hogweird/prompt-regression@main
+  with:
+    config: prompt-regression.yaml
+    baseline: prompts/baseline.json
+    provider: mock # drop this to use the providers from the config
+```
+
+It builds the CLI, runs the suites, writes a summary to the job page,
+uploads `results.json` + `report.html` as an artifact and fails the step on
+regressions. Inputs: `suites`, `config`, `baseline`, `provider`, `args`,
+`report-name`, `node-version`. Outputs: `exit-code`, `results`, `report`.
+
+See [examples/workflows/prompt-regression.yml](examples/workflows/prompt-regression.yml).
+For a real endpoint pass `OPENAI_BASE_URL` / `OPENAI_API_KEY` (or whatever
+`apiKeyEnv` names) through `env:` from repository variables and secrets.
