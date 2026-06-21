@@ -45,6 +45,8 @@ export interface RunOptions extends MatrixOverrides {
   providers?: ProviderRegistry;
   /** only run instances whose id matches (substring or /regex/) */
   filter?: string;
+  /** re-run failing tests up to n more times, uncached, to ride out flaky outputs */
+  retries?: number;
 }
 
 interface Job {
@@ -147,5 +149,11 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
     };
     for (const t of expand(suite, opts)) if (keep(t.id)) jobs.push({ provider, judge, t });
   }
-  return mapPool(jobs, opts.concurrency ?? 4, (job) => runOne(cache, job));
+  const retries = opts.retries ?? 0;
+  return mapPool(jobs, opts.concurrency ?? 4, async (job) => {
+    let result = await runOne(cache, job);
+    // retries skip the cache, otherwise they'd just get the same answer back
+    for (let i = 0; i < retries && !result.passed; i++) result = await runOne(null, job);
+    return result;
+  });
 }

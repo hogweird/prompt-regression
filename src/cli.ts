@@ -30,6 +30,7 @@ run options:
   --no-cache                 always call the provider, don't read or write the cache
   --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
   -j, --concurrency <n>      requests in flight (default 4)
+  --retries <n>              re-run failing tests up to n times (uncached)
   -o, --out <file.json>      write results as JSON
   -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
   --html <file.html>         write an HTML report
@@ -51,6 +52,7 @@ async function run(argv: string[]): Promise<number> {
       "no-cache": { type: "boolean" },
       "cache-dir": { type: "string" },
       concurrency: { type: "string", short: "j" },
+      retries: { type: "string" },
       out: { type: "string", short: "o" },
       baseline: { type: "string", short: "b" },
       html: { type: "string" },
@@ -92,6 +94,7 @@ async function run(argv: string[]): Promise<number> {
     judgeProvider: config.judge.provider,
     providers: config.providers,
     filter: values.filter,
+    retries: values.retries ? Number(values.retries) : undefined,
   });
   if (results.length === 0) {
     console.error(values.filter ? `nothing matches --filter ${values.filter}` : "no tests found");
