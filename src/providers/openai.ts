@@ -11,7 +11,16 @@ export interface OpenAIOptions {
   /** extra request headers */
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /** retries for 408/409/429/5xx and network errors (default 2) */
+  maxRetries?: number;
+  /** first backoff step, doubled each retry, with jitter (default 500) */
+  retryBaseMs?: number;
 }
+
+const RETRY_STATUS = new Set([408, 409, 429, 500, 502, 503, 504]);
+const MAX_WAIT_MS = 60_000;
+
+const sleepFor = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 interface ChatCompletion {
   choices?: { message?: { content?: string | null } }[];
@@ -29,10 +38,13 @@ export class OpenAICompatibleProvider implements Provider {
   private readonly apiKey: string | undefined;
   private readonly headers: Record<string, string>;
   private readonly timeoutMs: number;
+  private readonly maxRetries: number;
+  private readonly retryBaseMs: number;
 
   constructor(
     options: OpenAIOptions = {},
     private readonly fetchImpl: typeof fetch = globalThis.fetch,
+    private readonly sleep: (ms: number) => Promise<void> = sleepFor,
   ) {
     const baseUrl = options.baseUrl ?? process.env.OPENAI_BASE_URL;
     if (!baseUrl) {
@@ -43,6 +55,47 @@ export class OpenAICompatibleProvider implements Provider {
     this.apiKey = options.apiKey ?? process.env[options.apiKeyEnv ?? "OPENAI_API_KEY"];
     this.headers = options.headers ?? {};
     this.timeoutMs = options.timeoutMs ?? 60_000;
+    this.maxRetries = options.maxRetries ?? 2;
+    this.retryBaseMs = options.retryBaseMs ?? 500;
+  }
+
+  private backoff(attempt: number): number {
+    return this.retryBaseMs * 2 ** attempt * (0.75 + Math.random() * 0.5);
+  }
+
+  /** Retry-After is either seconds or an HTTP date; trust it, within reason */
+  private retryDelay(res: Response, attempt: number): number {
+    const header = res.headers.get("retry-after");
+    if (header) {
+      const seconds = Number(header);
+      if (Number.isFinite(seconds)) return Math.min(Math.max(0, seconds * 1000), MAX_WAIT_MS);
+      const date = Date.parse(header);
+      if (!Number.isNaN(date)) return Math.min(Math.max(0, date - Date.now()), MAX_WAIT_MS);
+    }
+    return this.backoff(attempt);
+  }
+
+  private async post(body: unknown, headers: Record<string, string>): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      let res: Response;
+      try {
+        res = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+      } catch (err) {
+        if (attempt < this.maxRetries) {
+          await this.sleep(this.backoff(attempt));
+          continue;
+        }
+        throw new ProviderError(`request to ${this.baseUrl} failed: ${(err as Error).message}`);
+      }
+      if (res.ok || !RETRY_STATUS.has(res.status) || attempt >= this.maxRetries) return res;
+      await res.body?.cancel();
+      await this.sleep(this.retryDelay(res, attempt));
+    }
   }
 
   async complete(req: CompletionRequest): Promise<CompletionResponse> {
@@ -57,12 +110,7 @@ export class OpenAICompatibleProvider implements Provider {
       // TODO: tools / tool_choice once there's an assertion type that can look at tool calls
     };
 
-    const res = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    const res = await this.post(body, headers);
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
       throw new ProviderError(
