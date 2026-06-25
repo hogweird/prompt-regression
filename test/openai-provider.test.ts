@@ -53,6 +53,66 @@ describe("OpenAICompatibleProvider", () => {
     expect(new OpenAICompatibleProvider({ baseUrl: "http://a/v1/" }, f).cacheId).toBe("openai:http://a/v1");
   });
 
+  describe("retries", () => {
+    const req = { model: "m", messages: [] };
+    const seq = (...responses: (Response | Error)[]) => {
+      const f = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) => {
+        const next = responses.shift();
+        if (!next) throw new Error("no more responses");
+        if (next instanceof Error) throw next;
+        return next;
+      });
+      return f;
+    };
+    const status = (code: number, headers: Record<string, string> = {}) =>
+      new Response("busy", { status: code, headers });
+
+    it("retries 429 and 503, then succeeds", async () => {
+      const waits: number[] = [];
+      const f = seq(status(429), status(503), Response.json(ok));
+      const p = new OpenAICompatibleProvider({ baseUrl: "http://x/v1", retryBaseMs: 100 }, f, async (ms) => {
+        waits.push(ms);
+      });
+      expect((await p.complete(req)).text).toBe("hello back");
+      expect(f).toHaveBeenCalledTimes(3);
+      expect(waits[0]).toBeGreaterThanOrEqual(75);
+      expect(waits[0]).toBeLessThanOrEqual(125);
+      expect(waits[1]).toBeGreaterThanOrEqual(150);
+      expect(waits[1]).toBeLessThanOrEqual(250);
+    });
+
+    it("uses retry-after when the server sends one", async () => {
+      const waits: number[] = [];
+      const f = seq(status(429, { "retry-after": "3" }), Response.json(ok));
+      const p = new OpenAICompatibleProvider({ baseUrl: "http://x/v1" }, f, async (ms) => {
+        waits.push(ms);
+      });
+      await p.complete(req);
+      expect(waits).toEqual([3000]);
+    });
+
+    it("retries network errors and gives up after maxRetries", async () => {
+      const f = seq(new TypeError("fetch failed"), new TypeError("fetch failed"));
+      const p = new OpenAICompatibleProvider({ baseUrl: "http://x/v1", maxRetries: 1 }, f, async () => {});
+      await expect(p.complete(req)).rejects.toThrow(/request to http:\/\/x\/v1 failed: fetch failed/);
+      expect(f).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not retry 4xx client errors", async () => {
+      const f = seq(status(401), Response.json(ok));
+      const p = new OpenAICompatibleProvider({ baseUrl: "http://x/v1" }, f, async () => {});
+      await expect(p.complete(req)).rejects.toThrow(/^401/);
+      expect(f).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns the last error response when retries run out", async () => {
+      const f = seq(status(500), status(500), status(500));
+      const p = new OpenAICompatibleProvider({ baseUrl: "http://x/v1" }, f, async () => {});
+      await expect(p.complete(req)).rejects.toThrow(/^500.*busy/);
+      expect(f).toHaveBeenCalledTimes(3);
+    });
+  });
+
   it("needs a base url", () => {
     vi.stubEnv("OPENAI_BASE_URL", "");
     expect(() => new OpenAICompatibleProvider()).toThrow(/OPENAI_BASE_URL/);
