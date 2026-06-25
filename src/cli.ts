@@ -2,6 +2,7 @@
 import { appendFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { ConfigError, loadConfig } from "./config.js";
+import { init } from "./init.js";
 import { ProviderError } from "./providers/index.js";
 import { compare } from "./report/compare.js";
 import { printComparison, printResults, printSummary } from "./report/console.js";
@@ -19,6 +20,7 @@ const USAGE = `usage:
   prompt-regression run [options] [suite.yaml|dir...]
   prompt-regression report <results.json> [--baseline <file.json>] [--html <file>] [--markdown <file>]
   prompt-regression validate [suite.yaml|dir...]
+  prompt-regression init     write a starter config and suite into the current directory
 
 run options:
   -c, --config <file>        project config (default: ./prompt-regression.yaml if present)
@@ -187,6 +189,11 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "run") return run(rest);
   if (cmd === "report") return report(rest);
   if (cmd === "validate") return validate(rest);
+  if (cmd === "init") {
+    for (const r of await init(process.cwd())) console.log(`${r.created ? "created" : "exists "} ${r.file}`);
+    console.log("next: prompt-regression run");
+    return 0;
+  }
   console.error(`unknown command: ${cmd}`);
   console.error(USAGE);
   return 2;
