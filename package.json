@@ -1,7 +1,7 @@
 {
   "name": "prompt-regression",
-  "version": "0.0.1",
-  "description": "Test prompts like code.",
+  "version": "0.1.0",
+  "description": "Test prompts like code: YAML suites, assertions, matrix runs, baseline diffs and an HTML report.",
   "type": "module",
   "bin": {
     "prompt-regression": "dist/cli.js"
@@ -20,6 +20,25 @@
   },
   "author": "hogweird",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hogweird/prompt-regression.git"
+  },
+  "keywords": [
+    "llm",
+    "prompts",
+    "testing",
+    "regression",
+    "evals",
+    "cli"
+  ],
+  "files": [
+    "dist",
+    "action.yml",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.12.2",
