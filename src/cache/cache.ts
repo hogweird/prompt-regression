@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CompletionRequest, CompletionResponse } from "../providers/types.js";
 import { sha256, stableStringify } from "./hash.js";
@@ -11,6 +11,14 @@ export interface CacheEntry {
 }
 
 export const DEFAULT_CACHE_DIR = ".prompt-regression/cache";
+
+const SHARD = /^[0-9a-f]{2}$/;
+const ENTRY = /^[0-9a-f]{64}\.json$/;
+
+export interface CacheStats {
+  entries: number;
+  bytes: number;
+}
 
 /**
  * One JSON file per request under <dir>/<first two hex chars>/<sha256>.json.
@@ -41,6 +49,44 @@ export class ResponseCache {
     } catch {
       return undefined; // half-written or hand-edited file, just refetch
     }
+  }
+
+  /** every entry file, as [shard dir, file name] */
+  private async entries(): Promise<[string, string][]> {
+    let shards: string[];
+    try {
+      shards = (await readdir(this.dir)).filter((d) => SHARD.test(d));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw err;
+    }
+    const out: [string, string][] = [];
+    for (const shard of shards) {
+      const dir = path.join(this.dir, shard);
+      for (const name of await readdir(dir)) if (ENTRY.test(name)) out.push([dir, name]);
+    }
+    return out;
+  }
+
+  async stats(): Promise<CacheStats> {
+    let bytes = 0;
+    const entries = await this.entries();
+    for (const [dir, name] of entries) bytes += (await stat(path.join(dir, name))).size;
+    return { entries: entries.length, bytes };
+  }
+
+  /**
+   * Deletes cache entries and nothing else: only <hex2>/<sha256>.json files,
+   * then the shard dirs if they ended up empty. `--cache-dir .` by mistake
+   * must not take the project with it.
+   */
+  async clear(): Promise<number> {
+    const entries = await this.entries();
+    for (const [dir, name] of entries) await unlink(path.join(dir, name));
+    for (const dir of new Set(entries.map(([d]) => d))) {
+      await rmdir(dir).catch(() => {}); // not empty: someone put something there, leave it
+    }
+    return entries.length;
   }
 
   async set(key: string, request: CompletionRequest, response: CompletionResponse): Promise<void> {

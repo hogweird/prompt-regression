@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { appendFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { DEFAULT_CACHE_DIR, ResponseCache } from "./cache/cache.js";
 import { ConfigError, loadConfig } from "./config.js";
 import { init } from "./init.js";
 import { ProviderError } from "./providers/index.js";
@@ -21,6 +22,7 @@ const USAGE = `usage:
   prompt-regression report <results.json> [--baseline <file.json>] [--html <file>] [--markdown <file>]
   prompt-regression validate [suite.yaml|dir...]
   prompt-regression init     write a starter config and suite into the current directory
+  prompt-regression cache <stats|clear> [--cache-dir <dir>] [-c <config>]
 
 run options:
   -c, --config <file>        project config (default: ./prompt-regression.yaml if present)
@@ -176,6 +178,28 @@ async function validate(argv: string[]): Promise<number> {
   return bad > 0 ? 1 : 0;
 }
 
+async function cache(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { config: { type: "string", short: "c" }, "cache-dir": { type: "string" } },
+  });
+  const config = await loadConfig(values.config);
+  const dir = values["cache-dir"] ?? config.cacheDir ?? DEFAULT_CACHE_DIR;
+  const c = new ResponseCache(dir);
+  if (positionals[0] === "stats") {
+    const s = await c.stats();
+    console.log(`${dir}: ${s.entries} entries, ${(s.bytes / 1024).toFixed(1)} KiB`);
+    return 0;
+  }
+  if (positionals[0] === "clear") {
+    console.log(`${dir}: removed ${await c.clear()} entries`);
+    return 0;
+  }
+  console.error(USAGE);
+  return 2;
+}
+
 async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === "-h" || cmd === "--help") {
@@ -189,6 +213,7 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "run") return run(rest);
   if (cmd === "report") return report(rest);
   if (cmd === "validate") return validate(rest);
+  if (cmd === "cache") return cache(rest);
   if (cmd === "init") {
     for (const r of await init(process.cwd())) console.log(`${r.created ? "created" : "exists "} ${r.file}`);
     console.log("next: prompt-regression run");

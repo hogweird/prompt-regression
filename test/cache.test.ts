@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -54,5 +54,36 @@ describe("ResponseCache", () => {
     await c.set(key, req, { text: "ok" });
     await writeFile(path.join(dir, key.slice(0, 2), `${key}.json`), "{ nope");
     expect(await c.get(key)).toBeUndefined();
+  });
+});
+
+describe("ResponseCache stats/clear", () => {
+  const req = { model: "m", messages: [] };
+
+  it("counts and clears entries", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "pr-cache-"));
+    const c = new ResponseCache(dir);
+    await c.set(c.keyFor("mock", req), req, { text: "a" });
+    await c.set(c.keyFor("mock", { ...req, temperature: 1 }), req, { text: "b" });
+    expect((await c.stats()).entries).toBe(2);
+    expect(await c.clear()).toBe(2);
+    expect(await c.stats()).toEqual({ entries: 0, bytes: 0 });
+  });
+
+  it("leaves anything that isn't a cache entry alone", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "pr-cache-"));
+    await writeFile(path.join(dir, "README.md"), "mine");
+    await mkdir(path.join(dir, "ab"));
+    await writeFile(path.join(dir, "ab", "notes.json"), "{}");
+    await mkdir(path.join(dir, "src"));
+    const c = new ResponseCache(dir);
+    await c.set("ab" + "0".repeat(62), req, { text: "x" });
+    expect(await c.clear()).toBe(1);
+    expect((await readdir(dir)).sort()).toEqual(["README.md", "ab", "src"]);
+    expect(await readdir(path.join(dir, "ab"))).toEqual(["notes.json"]);
+  });
+
+  it("stats on a missing dir is zero", async () => {
+    expect(await new ResponseCache("/nonexistent/pr-cache").stats()).toEqual({ entries: 0, bytes: 0 });
   });
 });
