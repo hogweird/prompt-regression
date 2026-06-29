@@ -4,14 +4,41 @@ Unit tests for prompts. Cases live in YAML, run against one or more models,
 get checked by assertions, and the run fails when something that used to pass
 stops passing.
 
+- YAML suites with variables, fixtures and table-driven cases
+- assertions: equals, contains, regex, JSON / JSON Schema, LLM-as-judge with a rubric
+- matrix runs over models × temperatures, with an on-disk response cache
+- any OpenAI-compatible endpoint, plus a deterministic mock for tests and CI
+- baseline comparison: only regressions fail the build
+- HTML report with a pass/fail grid and word diffs against the baseline
+- a GitHub Action for PR checks
+
+## Quick start
+
+Needs Node 22+ (developed on 24).
+
 ```sh
-npm install
+npm ci
 npm run build
-node dist/cli.js run examples/support/support.yaml
+node dist/cli.js run examples/support
 ```
 
-The examples use the built-in `mock` provider, so they run offline and give
-the same answers every time.
+```
+support-replies examples/support/support.yaml
+  ✓ refund request [echo t=0]
+  ✓ where is my order [echo t=0]
+  ✓ password reset [echo t=0]
+  ✓ shipping question: english [echo t=0]
+  ✓ shipping question: german [echo t=0]
+  ✓ shipping question: shouting [echo t=0]
+
+6 passed (6 total, 0.0s)
+```
+
+In a project of your own, `prompt-regression init` writes a config and a
+starter suite. All examples use the built-in `mock` provider, so they run
+offline and give the same answers every time; `npm run examples` runs all of
+them against [examples/baseline.json](examples/baseline.json) (two cases fail
+on purpose and stay failing, which is fine with a baseline).
 
 ## A suite
 
@@ -78,8 +105,12 @@ suite's `judge: { model, provider }`, then `--judge-model`.
 
 - `mock`: deterministic. `responses` is a list of `{ match, reply, model? }`
   rules matched against the last user message (substring, or `/regex/`);
-  otherwise it echoes the input. Models with `judge` in the name answer judge
-  prompts by counting rubric keywords in the output — a toy, but deterministic.
+  otherwise it echoes the input. `replies: [...]` instead of `reply` fakes
+  sampling: temperature 0 gets the first one, higher temperatures pick one by
+  hashing the request (stable across runs). Models with `judge` in the name
+  answer judge prompts by counting rubric keywords in the output — a toy, but
+  deterministic. Ordinary rules don't answer judge prompts; a rule with
+  `model: <the judge model>` does.
 - `openai`: any OpenAI-compatible `/chat/completions` endpoint. Configured by
   `OPENAI_BASE_URL` and `OPENAI_API_KEY` (see `.env.example`).
 
