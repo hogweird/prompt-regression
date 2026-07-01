@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { parseAssertion } from "../src/assertions/index.js";
+import { runSuites } from "../src/runner.js";
+import { SuiteError } from "../src/suite/load.js";
+import type { Suite } from "../src/suite/types.js";
+
+function suite(over: Partial<Suite> = {}): Suite {
+  return {
+    name: "s",
+    file: "s.yaml",
+    provider: { id: "mock", options: { responses: [{ match: "ping", reply: "pong" }] } },
+    models: ["m"],
+    temperatures: [0],
+    prompt: "{{q}}",
+    vars: {},
+    fixtures: {},
+    judge: {},
+    cases: [
+      { name: "ok", vars: { q: "ping" }, assert: [parseAssertion({ equals: "pong" })] },
+      { name: "nope", vars: { q: "hello" }, assert: [parseAssertion({ equals: "pong" })] },
+    ],
+    ...over,
+  };
+}
+
+describe("runSuites", () => {
+  it("runs and checks every instance", async () => {
+    const results = await runSuites([suite()], { cacheDir: null });
+    expect(results.map((r) => [r.case, r.passed, r.output])).toEqual([
+      ["ok", true, "pong"],
+      ["nope", false, "hello"],
+    ]);
+    expect(results[0]!.messages).toEqual([{ role: "user", content: "ping" }]);
+  });
+
+  it("turns provider failures into errored results", async () => {
+    const s = suite({
+      provider: { id: "openai", options: { baseUrl: "http://127.0.0.1:9/v1", maxRetries: 0 } },
+    });
+    const [r] = await runSuites([s], { cacheDir: null, filter: "ok" });
+    expect(r!.passed).toBe(false);
+    expect(r!.error).toMatch(/request to http:\/\/127.0.0.1:9\/v1 failed/);
+  });
+
+  it("refuses two suites with the same name", async () => {
+    await expect(runSuites([suite(), suite({ file: "other.yaml" })], { cacheDir: null })).rejects.toThrow(
+      SuiteError,
+    );
+  });
+
+  it("judges through the judge model", async () => {
+    const s = suite({
+      judge: { model: "mock-judge" },
+      cases: [{ name: "j", vars: { q: "ping" }, assert: [parseAssertion({ judge: "says pong" })] }],
+    });
+    const [r] = await runSuites([s], { cacheDir: null });
+    expect(r!.assertions[0]).toMatchObject({ type: "judge", pass: true, score: 1 });
+  });
+});

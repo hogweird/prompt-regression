@@ -10,6 +10,7 @@ import {
   type ProviderRegistry,
 } from "./providers/index.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
+import { SuiteError } from "./suite/load.js";
 import type { Message, Suite } from "./suite/types.js";
 
 export interface TestResult {
@@ -122,6 +123,12 @@ function matcher(filter: string | undefined): (id: string) => boolean {
 
 export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise<TestResult[]> {
   const keep = matcher(opts.filter);
+  const names = new Map<string, string>();
+  for (const s of suites) {
+    const other = names.get(s.name);
+    if (other) throw new SuiteError(s.file, `suite name "${s.name}" is already used by ${other}`);
+    names.set(s.name, s.file);
+  }
   const cache = opts.cacheDir === null ? null : new ResponseCache(opts.cacheDir);
   // providers are created up front so config errors surface before anything runs
   const jobs: Job[] = [];

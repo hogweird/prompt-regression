@@ -89,6 +89,8 @@ describe("loadSuite", () => {
     ["prompt: x\ntemperatures: [5]\ncases: [{}]\n", /between 0 and 2/],
     ["prompt: x\ncases:\n  - each: missing.yaml\n", /cases\[0\]: each: ENOENT/],
     ["prompt: x\ncases:\n  - assert: [{ json-schema: nope.json }]\n", /can't load schema/],
+    ["prompt: x\ncases:\n  - name: a\n  - name: a\n", /duplicate case name "a"/],
+    ["prompt: x\ncases:\n  - name: q\n    each: [{ name: 1 }, { name: 1 }]\n", /duplicate case name "q: 1"/],
   ])("rejects %j", async (yaml, message) => {
     const file = await files({ "bad.yaml": yaml });
     const err = await loadSuite(file).catch((e: unknown) => e);

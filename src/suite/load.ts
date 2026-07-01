@@ -147,7 +147,8 @@ async function eachCases(file: string, where: string, base: CaseSpec, raw: unkno
   }
   return rows.map((row, j) => {
     if (!isMap(row)) throw new SuiteError(file, at(where, `each[${j}] must be a mapping`));
-    const label = typeof row.name === "string" || typeof row.id === "string" ? (row.name ?? row.id) : j + 1;
+    const named = [row.name, row.id].find((v) => typeof v === "string" || typeof v === "number");
+    const label = named ?? j + 1;
     return {
       name: `${base.name}: ${String(label)}`,
       vars: { ...base.vars, ...row },
@@ -214,6 +215,14 @@ export async function loadSuite(file: string): Promise<Suite> {
     };
     if (c.each === undefined) cases.push(base);
     else cases.push(...(await eachCases(file, where, base, c.each)));
+  }
+
+  // names make up the baseline key; two cases with one name would silently
+  // compare against each other
+  const seen = new Set<string>();
+  for (const c of cases) {
+    if (seen.has(c.name)) throw new SuiteError(file, `duplicate case name "${c.name}"`);
+    seen.add(c.name);
   }
 
   await resolveSchemaFiles(file, cases);
