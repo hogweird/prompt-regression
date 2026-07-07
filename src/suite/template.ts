@@ -2,7 +2,8 @@ import type { Vars } from "./types.js";
 
 export class TemplateError extends Error {}
 
-const TAG = /\{\{\s*([\w.-]+)\s*\}\}/g;
+// \{{ is a literal "{{", for prompts that talk about templates themselves
+const TAG = /\\\{\{|\{\{\s*([\w.-]+)\s*\}\}/g;
 
 export function lookup(vars: Vars, key: string): unknown {
   let cur: unknown = vars;
@@ -25,7 +26,8 @@ function stringify(value: unknown): string {
  * exactly the kind of thing this tool is supposed to catch.
  */
 export function render(template: string, vars: Vars): string {
-  return template.replace(TAG, (_, key: string) => {
+  return template.replace(TAG, (match, key: string | undefined) => {
+    if (key === undefined) return match.slice(1);
     const value = lookup(vars, key);
     if (value === undefined) throw new TemplateError(`undefined variable {{${key}}}`);
     return stringify(value);

@@ -70,6 +70,7 @@ Every case runs once per model × temperature.
 
 - `vars` are available in `system`, `prompt` and in string assertion values as
   `{{name}}` or `{{a.b.c}}`. A missing variable is an error, not an empty string.
+  Write `\{{` for a literal `{{`.
 - `fixtures: { name: path }` loads files relative to the suite (`.json`/`.yaml`
   parsed, anything else as text) and exposes them as `{{fixtures.name}}`.
 - A var can also be `{ file: path }`.

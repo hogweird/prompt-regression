@@ -16,6 +16,12 @@ describe("render", () => {
     expect(render("{{xs.1}}", { xs: ["a", "b"] })).toBe("b");
   });
 
+  it("\\{{ escapes a literal {{", () => {
+    expect(render("jinja uses \\{{ x }} and we use {{y}}", { y: "this" })).toBe(
+      "jinja uses {{ x }} and we use this",
+    );
+  });
+
   it("throws on missing vars", () => {
     expect(() => render("{{nope}}", {})).toThrow(TemplateError);
   });
