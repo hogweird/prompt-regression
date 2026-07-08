@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
 import { appendFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { DEFAULT_CACHE_DIR, ResponseCache } from "./cache/cache.js";
@@ -26,6 +27,7 @@ const USAGE = `usage:
 
 run options:
   -c, --config <file>        project config (default: ./prompt-regression.yaml if present)
+  --env-file <file>          load env vars (OPENAI_BASE_URL, keys, ...) from a dotenv file first
   --provider <id>            use this provider for every suite (mock, openai)
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
@@ -47,6 +49,7 @@ async function run(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       config: { type: "string", short: "c" },
+      "env-file": { type: "string" },
       provider: { type: "string" },
       models: { type: "string", short: "m" },
       temperatures: { type: "string", short: "t" },
@@ -69,6 +72,15 @@ async function run(argv: string[]): Promise<number> {
   if (temperatures?.some((t) => Number.isNaN(t))) {
     console.error(`bad --temperatures: ${values.temperatures}`);
     return 2;
+  }
+  // explicit only; picking up a stray .env from cwd is how keys end up in the wrong place
+  if (values["env-file"]) {
+    // loadEnvFile kills the process (exit 9) on a missing file instead of throwing
+    if (!existsSync(values["env-file"])) {
+      console.error(`env file not found: ${values["env-file"]}`);
+      return 2;
+    }
+    process.loadEnvFile(values["env-file"]);
   }
   const config = await loadConfig(values.config);
   const paths = positionals.length ? positionals : config.suites;
