@@ -27,7 +27,7 @@ const USAGE = `usage:
 
 run options:
   -c, --config <file>        project config (default: ./prompt-regression.yaml if present)
-  --env-file <file>          load env vars (OPENAI_BASE_URL, keys, ...) from a dotenv file first
+  --dotenv <file>            load env vars (OPENAI_BASE_URL, keys, ...) from a dotenv file first
   --provider <id>            use this provider for every suite (mock, openai)
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
@@ -49,7 +49,9 @@ async function run(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       config: { type: "string", short: "c" },
-      "env-file": { type: "string" },
+      // not --env-file: node scans argv for that one itself, even after the script name,
+      // and exits 9 when the file is missing before we ever get to run
+      dotenv: { type: "string" },
       provider: { type: "string" },
       models: { type: "string", short: "m" },
       temperatures: { type: "string", short: "t" },
@@ -74,13 +76,12 @@ async function run(argv: string[]): Promise<number> {
     return 2;
   }
   // explicit only; picking up a stray .env from cwd is how keys end up in the wrong place
-  if (values["env-file"]) {
-    // loadEnvFile kills the process (exit 9) on a missing file instead of throwing
-    if (!existsSync(values["env-file"])) {
-      console.error(`env file not found: ${values["env-file"]}`);
+  if (values.dotenv) {
+    if (!existsSync(values.dotenv)) {
+      console.error(`dotenv file not found: ${values.dotenv}`);
       return 2;
     }
-    process.loadEnvFile(values["env-file"]);
+    process.loadEnvFile(values.dotenv);
   }
   const config = await loadConfig(values.config);
   const paths = positionals.length ? positionals : config.suites;
