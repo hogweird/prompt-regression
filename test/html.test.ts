@@ -59,6 +59,13 @@ describe("renderHtml", () => {
     expect(renderHtml(buildReport([result({})], new Date()))).not.toContain("<summary>prompt</summary>");
   });
 
+  it("shows token usage when there is some", () => {
+    const html = renderHtml(
+      buildReport([result({ usage: { promptTokens: 12, completionTokens: 3 } })], new Date()),
+    );
+    expect(html).toContain("12+3 tok");
+  });
+
   it("says so when the output did not move", () => {
     const r = result({});
     const html = renderHtml(buildReport([r], new Date()), { comparison: compare([r], [r]) });

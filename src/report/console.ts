@@ -25,11 +25,19 @@ export function printResults(results: TestResult[]): void {
   }
 }
 
+function compact(n: number): string {
+  return n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
 export function printSummary(s: RunSummary, durationMs: number): void {
   const parts = [pc.green(`${s.passed} passed`)];
   if (s.failed) parts.push(pc.red(`${s.failed} failed`));
   if (s.errors) parts.push(pc.red(`${s.errors} errored`));
-  out(`\n${parts.join(", ")} ${pc.dim(`(${s.total} total, ${(durationMs / 1000).toFixed(1)}s)`)}`);
+  const extra = [`${s.total} total`, `${(durationMs / 1000).toFixed(1)}s`];
+  // older results files have no token counts
+  const tokens = (s.tokens?.prompt ?? 0) + (s.tokens?.completion ?? 0);
+  if (tokens) extra.push(`${compact(tokens)} tokens`);
+  out(`\n${parts.join(", ")} ${pc.dim(`(${extra.join(", ")})`)}`);
 }
 
 export function printComparison(cmp: Comparison): void {

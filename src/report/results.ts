@@ -9,6 +9,8 @@ export interface RunSummary {
   failed: number;
   /** subset of failed: the provider blew up, no output to check */
   errors: number;
+  /** summed over results that reported usage; cached ones included */
+  tokens: { prompt: number; completion: number };
 }
 
 export interface RunReport {
@@ -22,11 +24,17 @@ export interface RunReport {
 
 export function summarize(results: TestResult[]): RunSummary {
   const passed = results.filter((r) => r.passed).length;
+  const tokens = { prompt: 0, completion: 0 };
+  for (const r of results) {
+    tokens.prompt += r.usage?.promptTokens ?? 0;
+    tokens.completion += r.usage?.completionTokens ?? 0;
+  }
   return {
     total: results.length,
     passed,
     failed: results.length - passed,
     errors: results.filter((r) => r.error !== undefined).length,
+    tokens,
   };
 }
 

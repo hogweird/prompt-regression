@@ -9,6 +9,7 @@ import {
   type Provider,
   type ProviderRegistry,
 } from "./providers/index.js";
+import type { Usage } from "./providers/types.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
 import { SuiteError } from "./suite/load.js";
 import type { Message, Suite } from "./suite/types.js";
@@ -29,6 +30,8 @@ export interface TestResult {
   error?: string;
   latencyMs: number;
   cached: boolean;
+  /** as reported by the provider, for the test's own request (judge calls not included) */
+  usage?: Usage;
 }
 
 export interface RunOptions extends MatrixOverrides {
@@ -97,6 +100,7 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
       assertions,
       latencyMs: Math.round(performance.now() - started),
       cached,
+      usage: res.usage,
     };
   } catch (err) {
     return {

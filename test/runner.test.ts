@@ -31,6 +31,7 @@ describe("runSuites", () => {
       ["nope", false, "hello"],
     ]);
     expect(results[0]!.messages).toEqual([{ role: "user", content: "ping" }]);
+    expect(results[0]!.usage).toEqual({ promptTokens: 1, completionTokens: 1 });
   });
 
   it("turns provider failures into errored results", async () => {

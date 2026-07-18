@@ -140,7 +140,8 @@ function resultDetails(r: TestResult, i: number, change: Change | undefined): st
   ]
     .filter(Boolean)
     .join(" ");
-  const meta = `${r.latencyMs} ms${r.cached ? ", cached" : ""}`;
+  const tok = r.usage ? `, ${r.usage.promptTokens}+${r.usage.completionTokens} tok` : "";
+  const meta = `${r.latencyMs} ms${tok}${r.cached ? ", cached" : ""}`;
   return `<details ${attrs}>
 <summary>${escapeHtml(r.case)} <small>[${escapeHtml(r.model)} t=${r.temperature}] ${meta}</small>${changeTag(change?.kind)}</summary>
 ${r.error ? `<p class="error">error: ${escapeHtml(r.error)}</p>` : ""}
