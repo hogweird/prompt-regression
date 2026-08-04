@@ -1,13 +1,7 @@
 import type { TestResult } from "../runner.js";
 
 export type ChangeKind =
-  | "regressed"
-  | "fixed"
-  | "changed"
-  | "unchanged"
-  | "still-failing"
-  | "new"
-  | "removed";
+  "regressed" | "fixed" | "changed" | "unchanged" | "still-failing" | "new" | "removed";
 
 export interface Change {
   key: string;
