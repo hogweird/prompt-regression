@@ -38,6 +38,7 @@ run options:
   -j, --concurrency <n>      requests in flight (default 4)
   -o, --out <file.json>      write results as JSON
   -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
+  -u, --update-baseline      after comparing, overwrite --baseline with this run (creates it if missing)
   --html <file.html>         write an HTML report
   --markdown <file.md>       write a short markdown summary (appends; made for $GITHUB_STEP_SUMMARY)
   -v, --version              print the version
@@ -62,10 +63,16 @@ async function run(argv: string[]): Promise<number> {
       concurrency: { type: "string", short: "j" },
       out: { type: "string", short: "o" },
       baseline: { type: "string", short: "b" },
+      "update-baseline": { type: "boolean", short: "u" },
       html: { type: "string" },
       markdown: { type: "string" },
     },
   });
+  const update = values["update-baseline"] === true;
+  if (update && !values.baseline) {
+    console.error("--update-baseline needs --baseline <file>");
+    return 2;
+  }
   const models = values.models
     ?.split(",")
     .map((s) => s.trim())
@@ -95,7 +102,11 @@ async function run(argv: string[]): Promise<number> {
     return 2;
   }
 
-  const baseline = values.baseline ? await readReport(values.baseline) : undefined;
+  // with -u a missing baseline is fine, that's how the first one gets made
+  const baseline =
+    values.baseline && !(update && !existsSync(values.baseline))
+      ? await readReport(values.baseline)
+      : undefined;
   const suites = [];
   for (const file of await findSuites(paths)) suites.push(await loadSuite(file));
   const startedAt = new Date();
@@ -130,8 +141,14 @@ async function run(argv: string[]): Promise<number> {
   }
   if (values.markdown) await appendFile(values.markdown, renderMarkdown(report, cmp));
 
+  if (cmp) printComparison(cmp);
+  if (update && values.baseline) {
+    await writeReport(values.baseline, report);
+    console.log(`baseline ${baseline ? "updated" : "created"}: ${values.baseline}`);
+    // accepting the new state is the point, so it isn't a failure
+    return 0;
+  }
   if (!cmp) return summary.failed > 0 ? 1 : 0;
-  printComparison(cmp);
   return cmp.regressions.length > 0 ? 1 : 0;
 }
 

@@ -144,6 +144,7 @@ prompt-regression run [options] [suite.yaml|dir...]
   -j, --concurrency <n>
   -o, --out <file.json>      results as JSON
   -b, --baseline <file.json> compare with an earlier --out
+  -u, --update-baseline      then overwrite the baseline with this run
   --html <file.html>         HTML report
   --markdown <file.md>       short summary, appended (for $GITHUB_STEP_SUMMARY)
 
@@ -172,8 +173,9 @@ The intended loop:
    were already failing stay failing without breaking the build; cases that
    flip from pass to fail do break it. The report shows a word diff of every
    output that moved.
-3. When a change is intended, regenerate the baseline and commit it with the
-   prompt change, so the diff shows up in review.
+3. When a change is intended, accept it with `--update-baseline` (`-u`) and
+   commit the baseline together with the prompt change, so the diff shows up
+   in review.
 
 ## GitHub Action
 
