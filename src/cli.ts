@@ -10,7 +10,7 @@ import { compare } from "./report/compare.js";
 import { printComparison, printResults, printSummary } from "./report/console.js";
 import { renderHtml } from "./report/html.js";
 import { renderMarkdown } from "./report/markdown.js";
-import { buildReport, readReport, summarize, writeReport } from "./report/results.js";
+import { buildReport, readReport, ResultsFileError, summarize, writeReport } from "./report/results.js";
 import { runSuites } from "./runner.js";
 import { expand } from "./suite/expand.js";
 import { findSuites } from "./suite/find.js";
@@ -240,7 +240,9 @@ async function main(argv: string[]): Promise<number> {
 main(process.argv.slice(2)).then(
   (code) => (process.exitCode = code),
   (err: unknown) => {
-    const known = [SuiteError, TemplateError, ProviderError, ConfigError].some((E) => err instanceof E);
+    const known = [SuiteError, TemplateError, ProviderError, ConfigError, ResultsFileError].some(
+      (E) => err instanceof E,
+    );
     // parseArgs throws TypeErrors with a code for bad flags; fs errors are user errors too
     const code = (err as { code?: string }).code ?? "";
     const expected = code.startsWith("ERR_PARSE_ARGS") || ["ENOENT", "EACCES", "EISDIR"].includes(code);
