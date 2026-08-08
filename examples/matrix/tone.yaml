@@ -33,4 +33,4 @@ cases:
       - contains: Thursday
       - not-contains: as an AI
       - not-regex: /!/
-      - regex: /^[^]{1,200}$/ # short enough to fit a notification
+      - max-length: 200 # fits a push notification

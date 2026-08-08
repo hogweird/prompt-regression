@@ -82,18 +82,20 @@ Every case runs once per model × temperature.
 
 ## Assertions
 
-| type          | example                               |
-| ------------- | ------------------------------------- |
-| `equals`      | `- equals: "yes"` (trimmed)           |
-| `contains`    | `- contains: refund` or a list (all)  |
-| `regex`       | `- regex: /LH-\d+/i`                  |
-| `is-json`     | `- is-json: true`                     |
-| `json-schema` | `- json-schema: schemas/invoice.json` |
-| `judge`       | `- judge: "mentions the refund"`      |
+| type           | example                                   |
+| -------------- | ----------------------------------------- |
+| `equals`       | `- equals: "yes"` (trimmed)               |
+| `contains`     | `- contains: refund` or a list (all)      |
+| `contains-any` | `- contains-any: [sorry, apologies]`      |
+| `regex`        | `- regex: /LH-\d+/i`                      |
+| `max-length`   | `- max-length: 200` (characters, trimmed) |
+| `is-json`      | `- is-json: true`                         |
+| `json-schema`  | `- json-schema: schemas/invoice.json`     |
+| `judge`        | `- judge: "mentions the refund"`          |
 
 Any of them can be negated with a `not-` prefix (`not-contains`, `not-regex`)
 or `not: true` in the long form (`- type: contains, value: x, not: true`).
-`ignoreCase: true` works for equals/contains.
+`ignoreCase: true` works for equals/contains/contains-any.
 
 `json-schema` takes an inline schema or a path relative to the suite. Output
 wrapped in a ` ```json ` fence is unwrapped first. `format` keywords are

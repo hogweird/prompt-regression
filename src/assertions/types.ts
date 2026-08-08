@@ -21,4 +21,13 @@ export interface AssertionContext {
   judge?: (prompt: string, model?: string) => Promise<string>;
 }
 
-export const ASSERTION_TYPES = ["equals", "contains", "regex", "is-json", "json-schema", "judge"];
+export const ASSERTION_TYPES = [
+  "equals",
+  "contains",
+  "contains-any",
+  "regex",
+  "max-length",
+  "is-json",
+  "json-schema",
+  "judge",
+];

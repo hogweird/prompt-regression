@@ -39,6 +39,27 @@ export function contains(spec: AssertionSpec, output: string): AssertionResult {
   };
 }
 
+export function containsAny(spec: AssertionSpec, output: string): AssertionResult {
+  const norm = normalizer(spec);
+  const needles = (Array.isArray(spec.value) ? spec.value : [spec.value]).map(String);
+  const found = needles.find((n) => norm(output).includes(norm(n)));
+  return {
+    type: "contains-any",
+    pass: found !== undefined,
+    message:
+      found !== undefined ? `contains ${quote(found)}` : `none of ${needles.map((n) => quote(n)).join(", ")}`,
+  };
+}
+
+/** characters of the trimmed output; notification-sized replies and the like */
+export function maxLength(spec: AssertionSpec, output: string): AssertionResult {
+  const limit = Number(spec.value);
+  if (!Number.isFinite(limit))
+    throw new Error(`max-length needs a number, got ${JSON.stringify(spec.value)}`);
+  const n = [...output.trim()].length;
+  return { type: "max-length", pass: n <= limit, message: `${n} chars ${n <= limit ? "<=" : ">"} ${limit}` };
+}
+
 export function regex(spec: AssertionSpec, output: string): AssertionResult {
   const re = compiled(String(spec.value));
   const pass = re.test(output);

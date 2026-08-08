@@ -1,6 +1,6 @@
 import { isJson, jsonSchema } from "./json.js";
 import { judge } from "./judge.js";
-import { contains, equals, regex } from "./text.js";
+import { contains, containsAny, equals, maxLength, regex } from "./text.js";
 import { ASSERTION_TYPES, type AssertionContext, type AssertionResult, type AssertionSpec } from "./types.js";
 
 export type { AssertionContext, AssertionResult, AssertionSpec } from "./types.js";
@@ -32,7 +32,9 @@ export function parseAssertion(raw: unknown): AssertionSpec {
 const sync: Record<string, (spec: AssertionSpec, output: string) => AssertionResult> = {
   equals,
   contains,
+  "contains-any": containsAny,
   regex,
+  "max-length": maxLength,
   "is-json": isJson,
   "json-schema": jsonSchema,
 };

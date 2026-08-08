@@ -56,6 +56,21 @@ describe("runAssertion", () => {
     expect(r.message).toBe('missing "b", "c"');
   });
 
+  it("contains-any", async () => {
+    expect(await passes({ "contains-any": ["sorry", "apolog"] }, "We apologise.")).toBe(true);
+    expect((await check({ "contains-any": ["sorry", "apolog"] }, "ok")).message).toBe(
+      'none of "sorry", "apolog"',
+    );
+    expect(await passes({ "not-contains-any": ["delve", "tapestry"] }, "plain words")).toBe(true);
+  });
+
+  it("max-length counts characters, not bytes", async () => {
+    expect(await passes({ "max-length": 5 }, "  héllo \n")).toBe(true);
+    const r = await check({ "max-length": 3 }, "hello");
+    expect(r).toMatchObject({ pass: false, message: "5 chars > 3" });
+    await expect(check({ "max-length": "lots" }, "x")).rejects.toThrow(/needs a number/);
+  });
+
   it("negation", async () => {
     expect(await passes({ "not-contains": "as an AI" }, "Sure, here you go")).toBe(true);
     const r = await check({ "not-contains": "as an AI" }, "Well, as an AI...");
