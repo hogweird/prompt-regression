@@ -13,6 +13,8 @@ export interface TestInstance {
   temperature: number;
   messages: Message[];
   assert: AssertionSpec[];
+  skip: boolean;
+  only: boolean;
 }
 
 export interface MatrixOverrides {
@@ -59,6 +61,8 @@ export function expand(suite: Suite, overrides: MatrixOverrides = {}): TestInsta
           temperature,
           messages,
           assert,
+          skip: Boolean(c.skip),
+          only: c.only === true,
         });
       }
     }

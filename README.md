@@ -77,6 +77,8 @@ Every case runs once per model × temperature.
 - `each: rows.yaml` on a case expands it into one case per row; the row's
   fields become vars.
 - `assert` at the top level runs for every case (before the case's own).
+- `skip: true` (or `skip: <reason>`) leaves a case out; `only: true` runs just
+  the marked cases, which is handy locally and a warning in CI.
 
 ## Assertions
 

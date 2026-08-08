@@ -32,7 +32,7 @@ const SUITE_KEYS = [
   "assert",
   "cases",
 ];
-const CASE_KEYS = ["name", "vars", "assert", "each"];
+const CASE_KEYS = ["name", "vars", "assert", "each", "skip", "only"];
 
 const at = (where: string, msg: string) => (where ? `${where}: ${msg}` : msg);
 
@@ -154,6 +154,8 @@ async function eachCases(file: string, where: string, base: CaseSpec, raw: unkno
       vars: { ...base.vars, ...row },
       // shared specs; values get templated per instance, never mutated
       assert: base.assert,
+      skip: base.skip,
+      only: base.only,
     };
   });
 }
@@ -213,6 +215,16 @@ export async function loadSuite(file: string): Promise<Suite> {
       vars: isMap(c.vars) ? c.vars : {},
       assert: [...shared, ...parseAsserts(file, where, c.assert)],
     };
+    if (c.skip !== undefined) {
+      if (typeof c.skip !== "boolean" && typeof c.skip !== "string") {
+        throw new SuiteError(file, at(where, "skip must be true/false or a reason"));
+      }
+      base.skip = c.skip;
+    }
+    if (c.only !== undefined) {
+      if (typeof c.only !== "boolean") throw new SuiteError(file, at(where, "only must be true/false"));
+      base.only = c.only;
+    }
     if (c.each === undefined) cases.push(base);
     else cases.push(...(await eachCases(file, where, base, c.each)));
   }

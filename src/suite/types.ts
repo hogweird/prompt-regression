@@ -13,6 +13,10 @@ export interface CaseSpec {
   name: string;
   vars: Vars;
   assert: AssertionSpec[];
+  /** true or a reason */
+  skip?: boolean | string;
+  /** run only cases marked `only` (across all suites in the run) */
+  only?: boolean;
 }
 
 export interface ProviderSpec {

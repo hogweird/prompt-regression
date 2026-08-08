@@ -49,6 +49,15 @@ export interface RunOptions extends MatrixOverrides {
   providers?: ProviderRegistry;
   /** only run instances whose id matches (substring or /regex/) */
   filter?: string;
+  /** told what will run before anything does */
+  onPlan?: (plan: Plan) => void;
+}
+
+export interface Plan {
+  selected: number;
+  skipped: number;
+  /** some case had `only: true`, everything else was left out */
+  only: boolean;
 }
 
 interface Job {
@@ -158,5 +167,8 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
     };
     for (const t of expand(suite, opts)) if (keep(t.id)) jobs.push({ provider, judge, t });
   }
-  return mapPool(jobs, opts.concurrency ?? 4, (job) => runOne(cache, job));
+  const only = jobs.some((j) => j.t.only);
+  const selected = jobs.filter((j) => !j.t.skip && (!only || j.t.only));
+  opts.onPlan?.({ selected: selected.length, skipped: jobs.length - selected.length, only });
+  return mapPool(selected, opts.concurrency ?? 4, (job) => runOne(cache, job));
 }

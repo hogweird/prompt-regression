@@ -54,6 +54,13 @@ cases:
     assert:
       - equals: You can reset your password from the login page via "Forgot password".
 
+  - name: warranty claim
+    skip: waiting for the new warranty policy text
+    vars:
+      message: My lamp broke after 13 months, is that covered?
+    assert:
+      - contains: warranty
+
   - name: shipping question
     each: fixtures/greetings.yaml
     assert:

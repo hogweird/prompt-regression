@@ -43,6 +43,22 @@ describe("runSuites", () => {
     expect(r!.error).toMatch(/request to http:\/\/127.0.0.1:9\/v1 failed/);
   });
 
+  it("skip and only", async () => {
+    const base = suite();
+    const plans: unknown[] = [];
+    const skipped = suite({ cases: [{ ...base.cases[0]!, skip: "flaky upstream" }, base.cases[1]!] });
+    const r1 = await runSuites([skipped], { cacheDir: null, onPlan: (p) => plans.push(p) });
+    expect(r1.map((r) => r.case)).toEqual(["nope"]);
+
+    const only = suite({ name: "o", cases: [base.cases[0]!, { ...base.cases[1]!, only: true }] });
+    const r2 = await runSuites([base, only], { cacheDir: null, onPlan: (p) => plans.push(p) });
+    expect(r2.map((r) => r.id)).toEqual(["o › nope [m t=0]"]);
+    expect(plans).toEqual([
+      { selected: 1, skipped: 1, only: false },
+      { selected: 1, skipped: 3, only: true },
+    ]);
+  });
+
   it("refuses two suites with the same name", async () => {
     await expect(runSuites([suite(), suite({ file: "other.yaml" })], { cacheDir: null })).rejects.toThrow(
       SuiteError,

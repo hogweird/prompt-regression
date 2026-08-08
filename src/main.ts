@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { appendFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import pc from "picocolors";
 import { DEFAULT_CACHE_DIR, ResponseCache } from "./cache/cache.js";
 import { ConfigError, loadConfig } from "./config.js";
 import { init } from "./init.js";
@@ -119,6 +120,10 @@ async function run(argv: string[]): Promise<number> {
     judgeProvider: config.judge.provider,
     providers: config.providers,
     filter: values.filter,
+    onPlan: (plan) => {
+      if (plan.only) console.error(pc.yellow(`only: running ${plan.selected} test(s) marked \`only\``));
+      if (plan.skipped) console.error(pc.dim(`${plan.skipped} skipped`));
+    },
   });
   if (results.length === 0) {
     console.error(values.filter ? `nothing matches --filter ${values.filter}` : "no tests found");
