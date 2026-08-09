@@ -56,6 +56,15 @@ describe("runAssertion", () => {
     expect(r.message).toBe('missing "b", "c"');
   });
 
+  it("a /g regex gives the same answer every time", async () => {
+    // used to alternate: the compiled RegExp is cached and /g keeps lastIndex
+    const spec = parseAssertion({ regex: "/thursday/gi" });
+    const results = [];
+    for (let i = 0; i < 4; i++)
+      results.push((await runAssertion(spec, "Ships Thursday.", { input: "" })).pass);
+    expect(results).toEqual([true, true, true, true]);
+  });
+
   it("contains-any", async () => {
     expect(await passes({ "contains-any": ["sorry", "apolog"] }, "We apologise.")).toBe(true);
     expect((await check({ "contains-any": ["sorry", "apolog"] }, "ok")).message).toBe(
