@@ -82,6 +82,8 @@ Every case runs once per model × temperature.
 
 ## Assertions
 
+(All the options are in [docs/reference.md](docs/reference.md).)
+
 | type           | example                                   |
 | -------------- | ----------------------------------------- |
 | `equals`       | `- equals: "yes"` (trimmed)               |
