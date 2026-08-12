@@ -24,6 +24,12 @@ inputs:
     description: Provider for every suite, e.g. `mock`, or a name from the config.
     required: false
     default: ""
+  fail-on:
+    description: >
+      failures, regressions or never. Default: regressions when a baseline is given,
+      failures otherwise.
+    required: false
+    default: ""
   args:
     description: Extra arguments for `prompt-regression run`.
     required: false
@@ -70,6 +76,7 @@ runs:
         PR_CONFIG: ${{ inputs.config }}
         PR_BASELINE: ${{ inputs.baseline }}
         PR_PROVIDER: ${{ inputs.provider }}
+        PR_FAIL_ON: ${{ inputs.fail-on }}
         PR_ARGS: ${{ inputs.args }}
       run: bash "$GITHUB_ACTION_PATH/scripts/action-run.sh"
 

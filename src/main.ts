@@ -39,6 +39,8 @@ run options:
   -o, --out <file.json>      write results as JSON
   -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
   -u, --update-baseline      after comparing, overwrite --baseline with this run (creates it if missing)
+  --fail-on <what>           failures | regressions | never
+                             (default: regressions with --baseline, failures without)
   --html <file.html>         write an HTML report
   --markdown <file.md>       write a short markdown summary (appends; made for $GITHUB_STEP_SUMMARY)
   -v, --version              print the version
@@ -64,10 +66,20 @@ async function run(argv: string[]): Promise<number> {
       out: { type: "string", short: "o" },
       baseline: { type: "string", short: "b" },
       "update-baseline": { type: "boolean", short: "u" },
+      "fail-on": { type: "string" },
       html: { type: "string" },
       markdown: { type: "string" },
     },
   });
+  const failOn = values["fail-on"] ?? (values.baseline ? "regressions" : "failures");
+  if (!["failures", "regressions", "never"].includes(failOn)) {
+    console.error(`bad --fail-on: ${failOn} (failures, regressions or never)`);
+    return 2;
+  }
+  if (failOn === "regressions" && !values.baseline) {
+    console.error("--fail-on regressions needs --baseline");
+    return 2;
+  }
   const update = values["update-baseline"] === true;
   if (update && !values.baseline) {
     console.error("--update-baseline needs --baseline <file>");
@@ -152,8 +164,9 @@ async function run(argv: string[]): Promise<number> {
     // accepting the new state is the point, so it isn't a failure
     return 0;
   }
-  if (!cmp) return summary.failed > 0 ? 1 : 0;
-  return cmp.regressions.length > 0 ? 1 : 0;
+  if (failOn === "never") return 0;
+  if (failOn === "regressions") return (cmp?.regressions.length ?? 0) > 0 ? 1 : 0;
+  return summary.failed > 0 ? 1 : 0;
 }
 
 async function report(argv: string[]): Promise<number> {

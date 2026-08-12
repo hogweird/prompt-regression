@@ -151,6 +151,7 @@ prompt-regression run [options] [suite.yaml|dir...]
   -o, --out <file.json>      results as JSON
   -b, --baseline <file.json> compare with an earlier --out
   -u, --update-baseline      then overwrite the baseline with this run
+  --fail-on <what>           failures | regressions | never
   --html <file.html>         HTML report
   --markdown <file.md>       short summary, appended (for $GITHUB_STEP_SUMMARY)
 
@@ -196,7 +197,7 @@ The intended loop:
 
 It builds the CLI, runs the suites, writes a summary to the job page,
 uploads `results.json` + `report.html` as an artifact and fails the step on
-regressions. Inputs: `suites`, `config`, `baseline`, `provider`, `args`,
+regressions. Inputs: `suites`, `config`, `baseline`, `provider`, `fail-on`, `args`,
 `report-name`, `node-version`. Outputs: `exit-code`, `results`, `report`.
 
 See [examples/workflows/prompt-regression.yml](examples/workflows/prompt-regression.yml).

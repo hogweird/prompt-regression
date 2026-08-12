@@ -52,6 +52,21 @@ describe("cli", () => {
     expect(stdout()).toContain("vs baseline: 2 still failing");
   });
 
+  it("--fail-on overrides the default", async () => {
+    const base = [
+      "run",
+      "--no-cache",
+      "-c",
+      "examples/prompt-regression.yaml",
+      "-b",
+      "examples/baseline.json",
+    ];
+    expect(await main([...base, "--fail-on", "failures"])).toBe(1);
+    expect(await main(["run", "--no-cache", "examples/matrix", "--fail-on", "never"])).toBe(0);
+    expect(await main(["run", "--no-cache", "examples/matrix", "--fail-on", "regressions"])).toBe(2);
+    expect(await main(["run", "examples/matrix", "--fail-on", "sometimes"])).toBe(2);
+  });
+
   it("writes json, html and markdown", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "pr-cli-"));
     const args = [

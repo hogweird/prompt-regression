@@ -166,8 +166,8 @@ Results are matched to the baseline by `key`. Only `key`, `passed` and
 
 ## Exit codes
 
-| code | meaning                                                                  |
-| ---- | ------------------------------------------------------------------------ |
-| 0    | all passed; with a baseline: no regressions; with `-u`: baseline written |
-| 1    | something failed; with a baseline: something regressed                   |
-| 2    | broken suite, config, flag or file                                       |
+| code | meaning                                                                             |
+| ---- | ----------------------------------------------------------------------------------- |
+| 0    | all passed; with a baseline: no regressions; with `-u` or `--fail-on never`: always |
+| 1    | something failed; with a baseline: something regressed                              |
+| 2    | broken suite, config, flag or file                                                  |

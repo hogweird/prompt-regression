@@ -12,6 +12,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then args+=(--markdown "$GITHUB_STEP_SUMMA
 if [ -n "${PR_CONFIG:-}" ]; then args+=(--config "$PR_CONFIG"); fi
 if [ -n "${PR_BASELINE:-}" ]; then args+=(--baseline "$PR_BASELINE"); fi
 if [ -n "${PR_PROVIDER:-}" ]; then args+=(--provider "$PR_PROVIDER"); fi
+if [ -n "${PR_FAIL_ON:-}" ]; then args+=(--fail-on "$PR_FAIL_ON"); fi
 # space separated lists, split on purpose
 read -r -a extra <<< "${PR_ARGS:-}"
 read -r -a suites <<< "${PR_SUITES:-}"
