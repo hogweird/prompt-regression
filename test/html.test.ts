@@ -87,6 +87,17 @@ describe("renderHtml grid", () => {
     expect(html).toContain('data-show="regressions"');
   });
 
+  it("adds a pass rate per column when there are several cases", () => {
+    const rs = [
+      result({ key: "s::a::m::0", case: "a" }),
+      result({ key: "s::b::m::0", case: "b", passed: false }),
+      result({ key: "s::c::m::0", case: "c" }),
+    ];
+    const html = renderHtml(buildReport(rs, new Date()));
+    expect(html).toContain('<tfoot><tr><td>pass rate</td><td class="rate low">67%</td></tr></tfoot>');
+    expect(renderHtml(buildReport([rs[0]!], new Date()))).not.toContain("<tfoot>");
+  });
+
   it("lists removed cases", () => {
     const gone = result({ key: "s::old::m::0", id: "s › old [m t=0]" });
     const html = renderHtml(buildReport([result({})], new Date()), {

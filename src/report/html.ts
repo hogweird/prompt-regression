@@ -41,6 +41,7 @@ table.grid { border-collapse: collapse; background: var(--card); }
 .grid th, .grid td { padding: 4px 10px; border: 1px solid var(--line); text-align: center; }
 .grid th:first-child, .grid td:first-child { text-align: left; }
 .grid th { font-weight: 500; color: var(--muted); }
+.grid tfoot td { color: var(--muted); font-size: 13px; } .grid td.rate.low { color: var(--fail); }
 .cell { display: inline-block; min-width: 2.2em; border-radius: 4px; text-decoration: none; font-weight: 600; }
 .cell.pass { color: var(--pass); background: var(--pass-bg); } .cell.fail { color: var(--fail); background: var(--fail-bg); }
 .cell.regressed { outline: 2px solid var(--fail); } .cell.changed { outline: 2px dashed var(--warn); }
@@ -183,7 +184,14 @@ function grid(rows: { r: TestResult; i: number }[], changes: Map<string, Change>
     });
     return `<tr><td>${escapeHtml(name)}</td>${tds.join("")}</tr>`;
   });
-  return `<table class="grid"><thead>${head}</thead><tbody>${body.join("\n")}</tbody></table>`;
+  // the point of a matrix: which model/temperature holds up
+  const rates = cols.map((col) => {
+    const inCol = rows.filter((row) => colOf(row.r) === col);
+    const pct = Math.round((inCol.filter((row) => row.r.passed).length / inCol.length) * 100);
+    return `<td class="rate${pct < 100 ? " low" : ""}">${pct}%</td>`;
+  });
+  const foot = cases.length > 1 ? `<tfoot><tr><td>pass rate</td>${rates.join("")}</tr></tfoot>` : "";
+  return `<table class="grid"><thead>${head}</thead><tbody>${body.join("\n")}</tbody>${foot}</table>`;
 }
 
 function chips(report: RunReport, cmp: Comparison | undefined): string {
