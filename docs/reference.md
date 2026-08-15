@@ -88,6 +88,7 @@ provider:
       model: mock-large # only for this model
       replies: [first, second] # fake sampling, see below
   fallback: echo # or a fixed string
+  latencyMs: 0 # artificial delay per request
 ```
 
 Rules are tried in order against the last user message. `replies` picks the

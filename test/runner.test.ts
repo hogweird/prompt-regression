@@ -45,6 +45,20 @@ describe("runSuites", () => {
     expect(seen.map(([, , c]) => c).sort()).toEqual(["nope", "ok"]);
   });
 
+  it("runs requests concurrently", async () => {
+    const slow = suite({
+      provider: { id: "mock", options: { latencyMs: 50 } },
+      models: ["a", "b", "c", "d"],
+      temperatures: [0, 1],
+      cases: [{ name: "x", vars: { q: "hi" }, assert: [] }],
+    });
+    const started = performance.now();
+    const results = await runSuites([slow], { cacheDir: null, concurrency: 8 });
+    expect(results).toHaveLength(8);
+    // 8 x 50ms one after another would be 400ms
+    expect(performance.now() - started).toBeLessThan(300);
+  });
+
   it("turns provider failures into errored results", async () => {
     const s = suite({
       provider: { id: "openai", options: { baseUrl: "http://127.0.0.1:9/v1", maxRetries: 0 } },

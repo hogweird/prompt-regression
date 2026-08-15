@@ -22,6 +22,8 @@ export interface MockOptions {
   responses?: MockRule[];
   /** "echo" returns the last user message; anything else is returned verbatim */
   fallback?: string;
+  /** pretend to think for this long; for poking at concurrency and progress output */
+  latencyMs?: number;
 }
 
 function lastUser(messages: Message[]): string {
@@ -124,6 +126,7 @@ export class MockProvider implements Provider {
       const fallback = this.options.fallback ?? "echo";
       text = fallback === "echo" ? input : fallback;
     }
+    if (this.options.latencyMs) await new Promise((r) => setTimeout(r, this.options.latencyMs));
     const promptTokens = req.messages.reduce((n, m) => n + countTokens(m.content), 0);
     return { text, usage: { promptTokens, completionTokens: countTokens(text) } };
   }
