@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rename, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { CompletionRequest, CompletionResponse } from "../providers/types.js";
+import type { CompletionRequest, CompletionResponse, Provider } from "../providers/types.js";
 import { sha256, stableStringify } from "./hash.js";
 
 export interface CacheEntry {
@@ -98,4 +98,19 @@ export class ResponseCache {
     await writeFile(tmp, JSON.stringify(entry, null, 2));
     await rename(tmp, file);
   }
+}
+
+/** provider.complete with the cache in front; a null cache just calls through */
+export async function cachedComplete(
+  provider: Provider,
+  cache: ResponseCache | null,
+  req: CompletionRequest,
+): Promise<{ res: CompletionResponse; cached: boolean }> {
+  if (!cache) return { res: await provider.complete(req), cached: false };
+  const key = cache.keyFor(provider.cacheId, req);
+  const hit = await cache.get(key);
+  if (hit) return { res: hit, cached: true };
+  const res = await provider.complete(req);
+  await cache.set(key, req, res);
+  return { res, cached: false };
 }

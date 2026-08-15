@@ -1,4 +1,4 @@
-import type { TestResult } from "../runner.js";
+import type { TestResult } from "../types.js";
 import type { Comparison } from "./compare.js";
 import type { RunReport } from "./results.js";
 

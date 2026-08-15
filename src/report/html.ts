@@ -1,4 +1,4 @@
-import type { TestResult } from "../runner.js";
+import type { TestResult } from "../types.js";
 import type { Change, ChangeKind, Comparison } from "./compare.js";
 import { isRegression } from "./compare.js";
 import { diffLines, diffWords } from "./diff.js";

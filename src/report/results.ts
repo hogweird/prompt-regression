@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { TestResult } from "../runner.js";
+import type { TestResult } from "../types.js";
 import { VERSION } from "../version.js";
 
 export interface RunSummary {

@@ -1,4 +1,4 @@
-import type { TestResult } from "../runner.js";
+import type { TestResult } from "../types.js";
 
 export type ChangeKind =
   "regressed" | "fixed" | "changed" | "unchanged" | "still-failing" | "new" | "removed";

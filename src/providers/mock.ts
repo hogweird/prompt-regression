@@ -1,5 +1,5 @@
 import { sha256, stableStringify } from "../cache/hash.js";
-import { looksLikeRegex, parseRegex } from "../regex.js";
+import { textMatcher } from "../regex.js";
 import type { Message } from "../suite/types.js";
 import type { CompletionRequest, CompletionResponse, Provider } from "./types.js";
 
@@ -29,11 +29,6 @@ function lastUser(messages: Message[]): string {
     if (messages[i]!.role === "user") return messages[i]!.content;
   }
   return "";
-}
-
-function matches(pattern: string, text: string): boolean {
-  if (looksLikeRegex(pattern)) return parseRegex(pattern).test(text);
-  return text.toLowerCase().includes(pattern.toLowerCase());
 }
 
 const STOPWORDS = new Set(
@@ -119,7 +114,7 @@ export class MockProvider implements Provider {
     let text: string | undefined;
     for (const rule of this.options.responses ?? []) {
       if (isJudge ? rule.model !== req.model : rule.model && rule.model !== req.model) continue;
-      if (matches(rule.match, input)) {
+      if (textMatcher(rule.match)(input)) {
         text = pick(rule, req);
         break;
       }

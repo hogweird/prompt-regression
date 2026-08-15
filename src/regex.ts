@@ -15,3 +15,16 @@ export function parseRegex(source: string): RegExp {
 export function looksLikeRegex(source: string): boolean {
   return /^\/.*\/[dgimsuvy]*$/s.test(source);
 }
+
+/**
+ * The matching rule used everywhere a user gives a pattern (--filter, mock
+ * rules): /regex/flags, or else a case-insensitive substring.
+ */
+export function textMatcher(pattern: string): (text: string) => boolean {
+  if (looksLikeRegex(pattern)) {
+    const re = parseRegex(pattern);
+    return (text) => re.test(text);
+  }
+  const needle = pattern.toLowerCase();
+  return (text) => text.toLowerCase().includes(needle);
+}

@@ -1,38 +1,14 @@
-import { ResponseCache } from "./cache/cache.js";
 import { runAssertion, type AssertionContext, type AssertionResult } from "./assertions/index.js";
+import { cachedComplete, ResponseCache } from "./cache/cache.js";
 import { mapPool } from "./pool.js";
-import { looksLikeRegex, parseRegex } from "./regex.js";
-import {
-  createProvider,
-  type CompletionRequest,
-  type CompletionResponse,
-  type Provider,
-  type ProviderRegistry,
-} from "./providers/index.js";
-import type { Usage } from "./providers/types.js";
+import { createProvider, type Provider, type ProviderRegistry } from "./providers/index.js";
+import { textMatcher } from "./regex.js";
 import { expand, type MatrixOverrides, type TestInstance } from "./suite/expand.js";
 import { SuiteError } from "./suite/load.js";
-import type { Message, Suite } from "./suite/types.js";
+import type { Suite } from "./suite/types.js";
+import type { TestResult } from "./types.js";
 
-export interface TestResult {
-  id: string;
-  key: string;
-  suite: string;
-  file: string;
-  case: string;
-  model: string;
-  temperature: number;
-  /** the rendered conversation; missing in results files from before 0.1 */
-  messages?: Message[];
-  output: string;
-  passed: boolean;
-  assertions: AssertionResult[];
-  error?: string;
-  latencyMs: number;
-  cached: boolean;
-  /** as reported by the provider, for the test's own request (judge calls not included) */
-  usage?: Usage;
-}
+export type { TestResult } from "./types.js";
 
 export interface RunOptions extends MatrixOverrides {
   /** overrides the suite's provider id, keeps its options */
@@ -66,20 +42,6 @@ interface Job {
   t: TestInstance;
 }
 
-async function complete(
-  provider: Provider,
-  cache: ResponseCache | null,
-  req: CompletionRequest,
-): Promise<{ res: CompletionResponse; cached: boolean }> {
-  if (!cache) return { res: await provider.complete(req), cached: false };
-  const key = cache.keyFor(provider.cacheId, req);
-  const hit = await cache.get(key);
-  if (hit) return { res: hit, cached: true };
-  const res = await provider.complete(req);
-  await cache.set(key, req, res);
-  return { res, cached: false };
-}
-
 function lastUser(t: TestInstance): string {
   return t.messages.findLast((m) => m.role === "user")?.content ?? "";
 }
@@ -98,7 +60,7 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
   const started = performance.now();
   try {
     const req = { model: t.model, messages: t.messages, temperature: t.temperature };
-    const { res, cached } = await complete(provider, cache, req);
+    const { res, cached } = await cachedComplete(provider, cache, req);
     const ctx: AssertionContext = { input: lastUser(t), judge };
     const assertions: AssertionResult[] = [];
     for (const a of t.assert) assertions.push(await runAssertion(a, res.text, ctx));
@@ -124,18 +86,8 @@ async function runOne(cache: ResponseCache | null, { provider, judge, t }: Job):
   }
 }
 
-function matcher(filter: string | undefined): (id: string) => boolean {
-  if (!filter) return () => true;
-  if (looksLikeRegex(filter)) {
-    const re = parseRegex(filter);
-    return (id) => re.test(id);
-  }
-  const needle = filter.toLowerCase();
-  return (id) => id.toLowerCase().includes(needle);
-}
-
 export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise<TestResult[]> {
-  const keep = matcher(opts.filter);
+  const keep = opts.filter ? textMatcher(opts.filter) : () => true;
   const names = new Map<string, string>();
   for (const s of suites) {
     const other = names.get(s.name);
@@ -163,7 +115,7 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
         messages: [{ role: "user" as const, content: prompt }],
         temperature: 0,
       };
-      return (await complete(judgeProvider, cache, req)).res.text;
+      return (await cachedComplete(judgeProvider, cache, req)).res.text;
     };
     for (const t of expand(suite, opts)) if (keep(t.id)) jobs.push({ provider, judge, t });
   }
