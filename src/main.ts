@@ -11,7 +11,7 @@ import { printComparison, printResults, printSummary } from "./report/console.js
 import { renderHtml } from "./report/html.js";
 import { renderMarkdown } from "./report/markdown.js";
 import { buildReport, readReport, ResultsFileError, summarize, writeReport } from "./report/results.js";
-import { runSuites } from "./runner.js";
+import { runSuites, type TestResult } from "./runner.js";
 import { expand } from "./suite/expand.js";
 import { findSuites } from "./suite/find.js";
 import { loadSuite, SuiteError } from "./suite/load.js";
@@ -45,6 +45,17 @@ run options:
   --markdown <file.md>       write a short markdown summary (appends; made for $GITHUB_STEP_SUMMARY)
   -v, --version              print the version
   -h, --help                 show this help`;
+
+/** "[12/40] 2 failed" on one line of stderr, only when someone is watching */
+function progress(): ((r: TestResult, done: number, total: number) => void) | undefined {
+  if (!process.stderr.isTTY) return undefined;
+  let failed = 0;
+  return (r, done, total) => {
+    if (!r.passed) failed++;
+    const line = `[${done}/${total}]${failed ? ` ${failed} failed` : ""}`;
+    process.stderr.write(done === total ? "\r\x1b[K" : `\r${line}`);
+  };
+}
 
 async function run(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -132,6 +143,7 @@ async function run(argv: string[]): Promise<number> {
     judgeProvider: config.judge.provider,
     providers: config.providers,
     filter: values.filter,
+    onResult: progress(),
     onPlan: (plan) => {
       if (plan.only) console.error(pc.yellow(`only: running ${plan.selected} test(s) marked \`only\``));
       if (plan.skipped) console.error(pc.dim(`${plan.skipped} skipped`));

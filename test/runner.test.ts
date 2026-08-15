@@ -34,6 +34,17 @@ describe("runSuites", () => {
     expect(results[0]!.usage).toEqual({ promptTokens: 1, completionTokens: 1 });
   });
 
+  it("reports progress as results come in", async () => {
+    const seen: [number, number, string][] = [];
+    await runSuites([suite()], {
+      cacheDir: null,
+      onResult: (r, done, total) => seen.push([done, total, r.case]),
+    });
+    // completion order is up to the pool, the counter isn't
+    expect(seen.map(([done, total]) => `${done}/${total}`)).toEqual(["1/2", "2/2"]);
+    expect(seen.map(([, , c]) => c).sort()).toEqual(["nope", "ok"]);
+  });
+
   it("turns provider failures into errored results", async () => {
     const s = suite({
       provider: { id: "openai", options: { baseUrl: "http://127.0.0.1:9/v1", maxRetries: 0 } },

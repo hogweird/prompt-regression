@@ -27,6 +27,8 @@ export interface RunOptions extends MatrixOverrides {
   filter?: string;
   /** told what will run before anything does */
   onPlan?: (plan: Plan) => void;
+  /** called as each test finishes, in completion order */
+  onResult?: (result: TestResult, done: number, total: number) => void;
 }
 
 export interface Plan {
@@ -122,5 +124,10 @@ export async function runSuites(suites: Suite[], opts: RunOptions = {}): Promise
   const only = jobs.some((j) => j.t.only);
   const selected = jobs.filter((j) => !j.t.skip && (!only || j.t.only));
   opts.onPlan?.({ selected: selected.length, skipped: jobs.length - selected.length, only });
-  return mapPool(selected, opts.concurrency ?? 4, (job) => runOne(cache, job));
+  let done = 0;
+  return mapPool(selected, opts.concurrency ?? 4, async (job) => {
+    const result = await runOne(cache, job);
+    opts.onResult?.(result, ++done, selected.length);
+    return result;
+  });
 }
