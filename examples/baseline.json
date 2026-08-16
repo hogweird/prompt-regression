@@ -1,13 +1,17 @@
 {
   "schemaVersion": 1,
-  "tool": "prompt-regression@0.0.1",
-  "startedAt": "2026-06-18T10:41:07.312Z",
-  "durationMs": 22,
+  "tool": "prompt-regression@0.1.0",
+  "startedAt": "2026-08-16T12:02:51.448Z",
+  "durationMs": 25,
   "summary": {
     "total": 14,
     "passed": 12,
     "failed": 2,
-    "errors": 0
+    "errors": 0,
+    "tokens": {
+      "prompt": 446,
+      "completion": 238
+    }
   },
   "results": [
     {
@@ -18,6 +22,16 @@
       "case": "refund request",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent for Lumen Hardware. Be brief and polite.\n"
+        },
+        {
+          "role": "user",
+          "content": "Customer: I want a refund for order 1182, the lamp arrived broken.\n"
+        }
+      ],
       "output": "Sorry about that! I've started a refund for order 1182. You should\nsee it on your card within 5 business days.\n",
       "passed": true,
       "assertions": [
@@ -43,7 +57,11 @@
         }
       ],
       "latencyMs": 1,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 24,
+        "completionTokens": 21
+      }
     },
     {
       "id": "support-replies \u203a where is my order [echo t=0]",
@@ -53,6 +71,16 @@
       "case": "where is my order",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent for Lumen Hardware. Be brief and polite.\n"
+        },
+        {
+          "role": "user",
+          "content": "Customer: Where is my order? It's been a week.\n"
+        }
+      ],
       "output": "Your order shipped yesterday with tracking number LH-20931. It is\nusually delivered within 2-3 days.\n",
       "passed": true,
       "assertions": [
@@ -77,8 +105,12 @@
           "message": "matches /LH-\\d+/"
         }
       ],
-      "latencyMs": 1,
-      "cached": false
+      "latencyMs": 0,
+      "cached": false,
+      "usage": {
+        "promptTokens": 21,
+        "completionTokens": 15
+      }
     },
     {
       "id": "support-replies \u203a password reset [echo t=0]",
@@ -88,6 +120,16 @@
       "case": "password reset",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent for Lumen Hardware. Be brief and polite.\n"
+        },
+        {
+          "role": "user",
+          "content": "Customer: I forgot my password\n"
+        }
+      ],
       "output": "You can reset your password from the login page via \"Forgot password\".",
       "passed": true,
       "assertions": [
@@ -108,7 +150,11 @@
         }
       ],
       "latencyMs": 0,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 17,
+        "completionTokens": 12
+      }
     },
     {
       "id": "support-replies \u203a shipping question: english [echo t=0]",
@@ -118,6 +164,16 @@
       "case": "shipping question: english",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent for Lumen Hardware. Be brief and polite.\n"
+        },
+        {
+          "role": "user",
+          "content": "Customer: Hello! Do you ship to Norway?\n"
+        }
+      ],
       "output": "Yes, we ship to Norway. Delivery takes 4-6 business days.",
       "passed": true,
       "assertions": [
@@ -143,7 +199,11 @@
         }
       ],
       "latencyMs": 0,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 19,
+        "completionTokens": 10
+      }
     },
     {
       "id": "support-replies \u203a shipping question: german [echo t=0]",
@@ -153,6 +213,16 @@
       "case": "shipping question: german",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent for Lumen Hardware. Be brief and polite.\n"
+        },
+        {
+          "role": "user",
+          "content": "Customer: Hallo! Liefert ihr nach Norwegen?\n"
+        }
+      ],
       "output": "Ja, wir liefern nach Norwegen. Die Lieferung dauert 4-6 Werktage.",
       "passed": true,
       "assertions": [
@@ -177,8 +247,12 @@
           "message": "matches /4-6/"
         }
       ],
-      "latencyMs": 18,
-      "cached": false
+      "latencyMs": 20,
+      "cached": false,
+      "usage": {
+        "promptTokens": 18,
+        "completionTokens": 10
+      }
     },
     {
       "id": "support-replies \u203a shipping question: shouting [echo t=0]",
@@ -188,6 +262,16 @@
       "case": "shipping question: shouting",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a support agent for Lumen Hardware. Be brief and polite.\n"
+        },
+        {
+          "role": "user",
+          "content": "Customer: HELLO?? DO YOU SHIP TO NORWAY???\n"
+        }
+      ],
       "output": "Yes, we ship to Norway. Delivery takes 4-6 business days.",
       "passed": true,
       "assertions": [
@@ -212,8 +296,12 @@
           "message": "matches /4-6/"
         }
       ],
-      "latencyMs": 18,
-      "cached": false
+      "latencyMs": 20,
+      "cached": false,
+      "usage": {
+        "promptTokens": 19,
+        "completionTokens": 10
+      }
     },
     {
       "id": "extract-invoice \u203a acme [echo t=0]",
@@ -223,6 +311,16 @@
       "case": "acme",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Extract the invoice into JSON with keys invoice_number, vendor, issued (YYYY-MM-DD),\ncurrency (ISO code), total (number) and line_items (description, quantity, amount).\nReply with JSON only.\n"
+        },
+        {
+          "role": "user",
+          "content": "ACME FASTENERS GmbH          Industriestr. 12, 70565 Stuttgart\n---------------------------------------------------------------\nInvoice no.: INV-2041                  Date: 02.03.2026\nCustomer: Lumen Hardware, Unit 4, Harbour Road\n\n  Qty  Description                          Unit      Total\n  6    M4 hex bolts (box of 500)            41,90     251,40\n  1    Shipping (pallet, express)                     166,80\n\n                                      Total EUR      418,20\nPayment within 14 days. Thank you for your business!"
+        }
+      ],
       "output": "{\"invoice_number\": \"INV-2041\", \"vendor\": \"Acme Fasteners GmbH\", \"issued\": \"2026-03-02\",\n \"currency\": \"EUR\", \"total\": 418.20,\n \"line_items\": [{\"description\": \"M4 hex bolts (box of 500)\", \"quantity\": 6, \"amount\": 251.40},\n                {\"description\": \"Shipping\", \"quantity\": 1, \"amount\": 166.80}]}\n",
       "passed": true,
       "assertions": [
@@ -237,8 +335,12 @@
           "message": "contains \"\\\"total\\\": 418.20\""
         }
       ],
-      "latencyMs": 17,
-      "cached": false
+      "latencyMs": 20,
+      "cached": false,
+      "usage": {
+        "promptTokens": 75,
+        "completionTokens": 30
+      }
     },
     {
       "id": "extract-invoice \u203a nordlicht (fenced output) [echo t=0]",
@@ -248,6 +350,16 @@
       "case": "nordlicht (fenced output)",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Extract the invoice into JSON with keys invoice_number, vendor, issued (YYYY-MM-DD),\ncurrency (ISO code), total (number) and line_items (description, quantity, amount).\nReply with JSON only.\n"
+        },
+        {
+          "role": "user",
+          "content": "Nordlicht Optics AS\nFaktura / Invoice  NL-88-17\n14 Feb 2026\n\nLens calibration service, 1 unit ........ NOK 12 950,00\n\nTOTAL DUE: NOK 12 950,00  (MVA included)\nBank: 1234.56.78901"
+        }
+      ],
       "output": "```json\n{\"invoice_number\": \"NL-88-17\", \"vendor\": \"Nordlicht Optics AS\", \"issued\": \"2026-02-14\",\n \"currency\": \"NOK\", \"total\": 12950,\n \"line_items\": [{\"description\": \"Lens calibration\", \"quantity\": 1, \"amount\": 12950}]}\n```\n",
       "passed": true,
       "assertions": [
@@ -262,8 +374,12 @@
           "message": "matches /\"currency\":\\s*\"NOK\"/"
         }
       ],
-      "latencyMs": 17,
-      "cached": false
+      "latencyMs": 20,
+      "cached": false,
+      "usage": {
+        "promptTokens": 53,
+        "completionTokens": 22
+      }
     },
     {
       "id": "release-notes \u203a 2.4.0 [echo t=0]",
@@ -273,6 +389,16 @@
       "case": "2.4.0",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Turn the changelog into three sentences of release notes for end users.\nNo internal ticket numbers, no jargon.\n"
+        },
+        {
+          "role": "user",
+          "content": "## v2.4.0\n\n- PLAT-1182 offline mode: queue edits locally, sync on reconnect\n- EXP-77 pdf export: render pages in parallel (~2x faster on 8 cores)\n- CORE-2301 fix crash when opening projects with > 10k layers\n- chore: bump build toolchain"
+        }
+      ],
       "output": "Version 2.4.0 adds offline mode, so you can keep editing without a\nconnection. Exports to PDF are about twice as fast, and we fixed the\ncrash when opening very large projects.\n",
       "passed": true,
       "assertions": [
@@ -289,7 +415,11 @@
         }
       ],
       "latencyMs": 1,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 59,
+        "completionTokens": 31
+      }
     },
     {
       "id": "release-notes \u203a 2.5.0 [echo t=0]",
@@ -299,6 +429,16 @@
       "case": "2.5.0",
       "model": "echo",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Turn the changelog into three sentences of release notes for end users.\nNo internal ticket numbers, no jargon.\n"
+        },
+        {
+          "role": "user",
+          "content": "## v2.5.0\n\n- SYNC-310 conflict resolution dialog for simultaneous edits\n- UI-912 dark mode for the settings screen\n- deps: update image codecs"
+        }
+      ],
       "output": "This release contains various improvements and bug fixes.\n",
       "passed": false,
       "assertions": [
@@ -310,7 +450,11 @@
         }
       ],
       "latencyMs": 1,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 41,
+        "completionTokens": 8
+      }
     },
     {
       "id": "tone-rewrite \u203a delay notice [mock-small t=0]",
@@ -320,6 +464,16 @@
       "case": "delay notice",
       "model": "mock-small",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Rewrite the note for a customer. Polite, calm, at most two sentences.\nNo exclamation marks.\n"
+        },
+        {
+          "role": "user",
+          "content": "Note: order 5531 delayed, warehouse says thursday. send tracking later"
+        }
+      ],
       "output": "Your order is delayed and will ship Thursday. Sorry for the wait.",
       "passed": true,
       "assertions": [
@@ -339,13 +493,17 @@
           "message": "does not match /!/"
         },
         {
-          "type": "regex",
+          "type": "max-length",
           "pass": true,
-          "message": "matches /^[^]{1,200}$/"
+          "message": "65 chars <= 200"
         }
       ],
       "latencyMs": 1,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 25,
+        "completionTokens": 12
+      }
     },
     {
       "id": "tone-rewrite \u203a delay notice [mock-small t=0.7]",
@@ -355,6 +513,16 @@
       "case": "delay notice",
       "model": "mock-small",
       "temperature": 0.7,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Rewrite the note for a customer. Polite, calm, at most two sentences.\nNo exclamation marks.\n"
+        },
+        {
+          "role": "user",
+          "content": "Note: order 5531 delayed, warehouse says thursday. send tracking later"
+        }
+      ],
       "output": "As an AI language model I cannot ship orders, but your order is delayed until Thursday!",
       "passed": false,
       "assertions": [
@@ -374,13 +542,17 @@
           "message": "matches /!/"
         },
         {
-          "type": "regex",
+          "type": "max-length",
           "pass": true,
-          "message": "matches /^[^]{1,200}$/"
+          "message": "87 chars <= 200"
         }
       ],
       "latencyMs": 1,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 25,
+        "completionTokens": 16
+      }
     },
     {
       "id": "tone-rewrite \u203a delay notice [mock-large t=0]",
@@ -390,6 +562,16 @@
       "case": "delay notice",
       "model": "mock-large",
       "temperature": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Rewrite the note for a customer. Polite, calm, at most two sentences.\nNo exclamation marks.\n"
+        },
+        {
+          "role": "user",
+          "content": "Note: order 5531 delayed, warehouse says thursday. send tracking later"
+        }
+      ],
       "output": "Unfortunately your order is delayed. We expect it to ship on Thursday and will email you the tracking number.",
       "passed": true,
       "assertions": [
@@ -409,13 +591,17 @@
           "message": "does not match /!/"
         },
         {
-          "type": "regex",
+          "type": "max-length",
           "pass": true,
-          "message": "matches /^[^]{1,200}$/"
+          "message": "109 chars <= 200"
         }
       ],
       "latencyMs": 0,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 25,
+        "completionTokens": 19
+      }
     },
     {
       "id": "tone-rewrite \u203a delay notice [mock-large t=0.7]",
@@ -425,6 +611,16 @@
       "case": "delay notice",
       "model": "mock-large",
       "temperature": 0.7,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Rewrite the note for a customer. Polite, calm, at most two sentences.\nNo exclamation marks.\n"
+        },
+        {
+          "role": "user",
+          "content": "Note: order 5531 delayed, warehouse says thursday. send tracking later"
+        }
+      ],
       "output": "Your order is running a little late. It should ship on Thursday, and we'll send tracking details as soon as it does.",
       "passed": true,
       "assertions": [
@@ -444,13 +640,17 @@
           "message": "does not match /!/"
         },
         {
-          "type": "regex",
+          "type": "max-length",
           "pass": true,
-          "message": "matches /^[^]{1,200}$/"
+          "message": "116 chars <= 200"
         }
       ],
       "latencyMs": 0,
-      "cached": false
+      "cached": false,
+      "usage": {
+        "promptTokens": 25,
+        "completionTokens": 22
+      }
     }
   ]
 }

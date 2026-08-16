@@ -23,6 +23,8 @@ node dist/cli.js run examples/support
 ```
 
 ```
+1 skipped
+
 support-replies examples/support/support.yaml
   ✓ refund request [echo t=0]
   ✓ where is my order [echo t=0]
@@ -31,7 +33,7 @@ support-replies examples/support/support.yaml
   ✓ shipping question: german [echo t=0]
   ✓ shipping question: shouting [echo t=0]
 
-6 passed (6 total, 0.0s)
+6 passed (6 total, 0.0s, 196 tokens)
 ```
 
 In a project of your own, `prompt-regression init` writes a config and a
