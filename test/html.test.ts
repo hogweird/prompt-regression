@@ -83,6 +83,13 @@ describe("renderHtml grid", () => {
     const html = renderHtml(buildReport(rs, new Date()), { comparison: compare(rs, base) });
     expect(html).toContain("<th>a t=0</th><th>b t=0</th>");
     expect(html).toMatch(/class="cell fail regressed"[^>]*title="fail \(regressed\)"/);
+    const why = result({
+      passed: false,
+      assertions: [{ type: "regex", pass: false, message: 'no "x" <here>' }],
+    });
+    expect(renderHtml(buildReport([why], new Date()))).toContain(
+      'title="fail: no &#34;x&#34; &#60;here&#62;"',
+    );
     expect(html).toContain('data-change="regressed" data-regression');
     expect(html).toContain('data-show="regressions"');
   });

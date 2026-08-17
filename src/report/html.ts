@@ -179,8 +179,13 @@ function grid(rows: { r: TestResult; i: number }[], changes: Map<string, Change>
         r.passed ? "pass" : "fail",
         kind === "regressed" || kind === "changed" ? kind : "",
       ];
-      const title = `${r.passed ? "pass" : "fail"}${kind && kind !== "unchanged" ? ` (${kind})` : ""}`;
-      return `<td><a class="${cls.join(" ").trim()}" href="#${anchor(r, i)}" title="${title}">${r.passed ? "✓" : "✗"}</a></td>`;
+      const why = r.error ?? r.assertions.find((a) => !a.pass)?.message;
+      const title = [
+        r.passed ? "pass" : "fail",
+        kind && kind !== "unchanged" ? ` (${kind})` : "",
+        why ? `: ${why.length > 140 ? why.slice(0, 137) + "..." : why}` : "",
+      ].join("");
+      return `<td><a class="${cls.join(" ").trim()}" href="#${anchor(r, i)}" title="${escapeHtml(title)}">${r.passed ? "✓" : "✗"}</a></td>`;
     });
     return `<tr><td>${escapeHtml(name)}</td>${tds.join("")}</tr>`;
   });
