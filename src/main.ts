@@ -20,31 +20,36 @@ import { VERSION } from "./version.js";
 
 const USAGE = `usage:
   prompt-regression run [options] [suite.yaml|dir...]
-  prompt-regression report <results.json> [--baseline <file.json>] [--html <file>] [--markdown <file>]
-  prompt-regression validate [suite.yaml|dir...]
-  prompt-regression init     write a starter config and suite into the current directory
+  prompt-regression validate [-c <config>] [suite.yaml|dir...]
+  prompt-regression report <results.json> [-b <file.json>] [--html <file>] [--markdown <file>]
   prompt-regression cache <stats|clear> [--cache-dir <dir>] [-c <config>]
+  prompt-regression init
+  prompt-regression --version | --help
 
-run options:
+run:
   -c, --config <file>        project config (default: ./prompt-regression.yaml if present)
   --dotenv <file>            load env vars (OPENAI_BASE_URL, keys, ...) from a dotenv file first
-  --provider <id>            use this provider for every suite (mock, openai)
+  --provider <id>            use this provider for every suite (mock, openai, or a config name)
   -m, --models <a,b>         run against these models instead of the suite's
   -t, --temperatures <0,0.7> same for temperatures
-  --judge-model <name>       model for judge assertions when the suite doesn't set one
+  --judge-model <name>       model for judge assertions when nothing else sets one
   -f, --filter <text|/re/>   only run tests whose id matches
-  --no-cache                 always call the provider, don't read or write the cache
-  --cache-dir <dir>          where cached responses live (default .prompt-regression/cache)
   -j, --concurrency <n>      requests in flight (default 4)
-  -o, --out <file.json>      write results as JSON
-  -b, --baseline <file.json> compare against an earlier --out; exit 1 only on regressions
-  -u, --update-baseline      after comparing, overwrite --baseline with this run (creates it if missing)
+  --no-cache                 always call the provider, don't read or write the cache
+  --cache-dir <dir>          default .prompt-regression/cache
+
+output:
+  -o, --out <file.json>      results as JSON
+  --html <file.html>         HTML report
+  --markdown <file.md>       short summary, appended (made for $GITHUB_STEP_SUMMARY)
+
+baseline:
+  -b, --baseline <file.json> compare against an earlier --out
+  -u, --update-baseline      then overwrite it with this run (creates it if missing)
   --fail-on <what>           failures | regressions | never
                              (default: regressions with --baseline, failures without)
-  --html <file.html>         write an HTML report
-  --markdown <file.md>       write a short markdown summary (appends; made for $GITHUB_STEP_SUMMARY)
-  -v, --version              print the version
-  -h, --help                 show this help`;
+
+init writes prompt-regression.yaml and prompts/example.yaml, never overwriting.`;
 
 /** "[12/40] 2 failed" on one line of stderr, only when someone is watching */
 function progress(): ((r: TestResult, done: number, total: number) => void) | undefined {
