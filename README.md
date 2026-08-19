@@ -205,3 +205,26 @@ regressions. Inputs: `suites`, `config`, `baseline`, `provider`, `fail-on`, `arg
 See [examples/workflows/prompt-regression.yml](examples/workflows/prompt-regression.yml).
 For a real endpoint pass `OPENAI_BASE_URL` / `OPENAI_API_KEY` (or whatever
 `apiKeyEnv` names) through `env:` from repository variables and secrets.
+
+## What it doesn't do
+
+- Text in, text out. No streaming, tool calls or images yet.
+- One completion per test. There is no "sample n times and require a pass
+  rate" mode; the mock's `replies` only fakes the variation.
+- The judge is only as good as the judge model. The mock judge counts
+  keywords and exists to test the plumbing, not to grade anything.
+- `json-schema` ignores `format` (ajv-formats is not a dependency).
+- Only OpenAI-compatible endpoints. Anything else needs a proxy that speaks
+  `/chat/completions`.
+- Token counts are whatever the provider reports; the mock counts words.
+
+## Development
+
+```sh
+npm ci
+npm test            # vitest, no network
+npm run lint && npm run typecheck && npm run format:check
+npm run build && npm run examples
+```
+
+MIT licensed. See [CHANGELOG.md](CHANGELOG.md).
