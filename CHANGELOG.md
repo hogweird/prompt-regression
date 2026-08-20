@@ -20,7 +20,7 @@
 
 ## 0.1.0 — 2026-06-26
 
-First version worth tagging.
+First version that does the whole loop: suites, matrix, baseline, report, action.
 
 - YAML suites: `system`/`prompt` templates with `{{vars}}`, fixtures, `{ file: }`
   vars, table-driven cases via `each:`, suite-level `assert`.
