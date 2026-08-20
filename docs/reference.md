@@ -131,7 +131,7 @@ exponential backoff and `Retry-After` (capped at 60s).
 ```json
 {
   "schemaVersion": 1,
-  "tool": "prompt-regression@0.1.0",
+  "tool": "prompt-regression@0.2.0",
   "startedAt": "...",
   "durationMs": 1234,
   "summary": {
