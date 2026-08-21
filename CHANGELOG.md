@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `validate` reports unknown provider names (built-in or from the config) instead of
+  leaving that to `run`.
+
 ## 0.2.0 — 2026-08-20
 
 - `--update-baseline` / `-u` to accept a run as the new baseline (creates it on first use).

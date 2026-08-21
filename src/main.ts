@@ -5,7 +5,7 @@ import pc from "picocolors";
 import { DEFAULT_CACHE_DIR, ResponseCache } from "./cache/cache.js";
 import { ConfigError, loadConfig } from "./config.js";
 import { init } from "./init.js";
-import { ProviderError } from "./providers/index.js";
+import { ProviderError, providerTypes } from "./providers/index.js";
 import { compare } from "./report/compare.js";
 import { printComparison, printResults, printSummary } from "./report/console.js";
 import { renderHtml } from "./report/html.js";
@@ -226,10 +226,18 @@ async function validate(argv: string[]): Promise<number> {
     console.error(USAGE);
     return 2;
   }
+  // names only: building an openai provider would want OPENAI_BASE_URL, and
+  // validate should work without any endpoint configured
+  const knownProviders = new Set([...providerTypes, ...Object.keys(config.providers)]);
   let bad = 0;
   for (const file of await findSuites(paths)) {
     try {
       const suite = await loadSuite(file);
+      for (const id of [suite.provider.id, suite.judge.provider?.id]) {
+        if (id !== undefined && !knownProviders.has(id)) {
+          throw new SuiteError(file, `unknown provider "${id}" (known: ${[...knownProviders].join(", ")})`);
+        }
+      }
       const runs = expand(suite).length;
       console.log(`ok   ${file} (${suite.cases.length} cases, ${runs} runs)`);
     } catch (err) {

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,6 +91,15 @@ describe("cli", () => {
   it("validates", async () => {
     expect(await main(["validate", "examples"])).toBe(0);
     expect(stdout()).toContain("ok   examples/matrix/tone.yaml (1 cases, 4 runs)");
+  });
+
+  it("validate catches unknown provider names", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "pr-cli-"));
+    await writeFile(`${dir}/s.yaml`, "provider: mokc\nprompt: hi\ncases: [{}]\n");
+    expect(await main(["validate", `${dir}/s.yaml`])).toBe(1);
+    expect(stdout()).toContain('unknown provider "mokc" (known: mock, openai)');
+    out = [];
+    expect(await main(["validate", "-c", "examples/prompt-regression.yaml"])).toBe(0);
   });
 
   it("exits 2 with a message for user errors", async () => {
